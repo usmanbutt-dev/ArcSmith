@@ -17,18 +17,37 @@ function App() {
     if (!isTauri) return;
 
     let unlistenFn: (() => void) | null = null;
+    let unlistenActionFn: (() => void) | null = null;
 
     // Listen for project updates received via Rust TCP REST API
     import('@tauri-apps/api/event').then(({ listen }) => {
       listen<string>('load_project_api', (event) => {
         try {
           const parsed = JSON.parse(event.payload);
-          store.loadProject(parsed);
+          store.loadProjectFromApi(parsed);
         } catch (e) {
           console.error("[ArcSmith API] Failed to parse API-received project payload:", e);
         }
       }).then((unsub) => {
         unlistenFn = unsub;
+      });
+
+      // Listen for specific editor actions (undo, redo, select_node, set_active_scene)
+      listen<{action: string, payload?: any}>('execute_editor_action', (event) => {
+        const { action, payload } = event.payload;
+        if (action === 'undo') {
+          store.undo();
+        } else if (action === 'redo') {
+          store.redo();
+        } else if (action === 'new_project') {
+          store.newProject();
+        } else if (action === 'select_node') {
+          store.setSelectedNodeId(payload?.nodeId || null);
+        } else if (action === 'set_active_scene') {
+          store.setActiveSceneId(payload?.sceneId || 'default');
+        }
+      }).then((unsub) => {
+        unlistenActionFn = unsub;
       });
     });
 
@@ -48,6 +67,7 @@ function App() {
 
     return () => {
       if (unlistenFn) unlistenFn();
+      if (unlistenActionFn) unlistenActionFn();
       unsubStore();
     };
   }, []);

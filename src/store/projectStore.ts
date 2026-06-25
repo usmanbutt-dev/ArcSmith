@@ -13,6 +13,7 @@ interface ProjectState {
 
   // Actions
   loadProject: (project: ProjectData) => void;
+  loadProjectFromApi: (project: ProjectData) => void;
   newProject: () => void;
   updateProjectMeta: (title: string, description: string) => void;
   setEntryNode: (nodeId: string | null) => void;
@@ -135,6 +136,51 @@ export const useProjectStore = create<ProjectState>((set, get) => {
         past: [],
         future: []
       });
+    },
+
+    loadProjectFromApi: (project) => {
+      const sanitizedCharacters: Record<string, Character> = {};
+      if (project.characters) {
+        Object.entries(project.characters).forEach(([id, char]) => {
+          sanitizedCharacters[id] = {
+            ...char,
+            customProperties: char.customProperties || {}
+          };
+        });
+      }
+
+      const sanitizedEnvironments: Record<string, Environment> = {};
+      if (project.environments) {
+        Object.entries(project.environments).forEach(([id, env]) => {
+          sanitizedEnvironments[id] = {
+            ...env,
+            customProperties: env.customProperties || {}
+          };
+        });
+      }
+
+      const sanitized: ProjectData = {
+        title: project.title || get().project.title,
+        description: project.description || get().project.description,
+        entryNodeId: project.entryNodeId !== undefined ? project.entryNodeId : get().project.entryNodeId,
+        scenes: project.scenes || get().project.scenes,
+        nodes: project.nodes || get().project.nodes,
+        connections: project.connections || get().project.connections,
+        characters: project.characters ? sanitizedCharacters : get().project.characters,
+        environments: project.environments ? sanitizedEnvironments : get().project.environments,
+        variables: project.variables || get().project.variables,
+        assets: project.assets || get().project.assets
+      };
+
+      commit(sanitized);
+
+      if (get().selectedNodeId && !sanitized.nodes[get().selectedNodeId as string]) {
+        set({ selectedNodeId: null });
+      }
+
+      if (!sanitized.scenes[get().activeSceneId]) {
+        set({ activeSceneId: Object.keys(sanitized.scenes)[0] || "default" });
+      }
     },
 
     newProject: () => {
