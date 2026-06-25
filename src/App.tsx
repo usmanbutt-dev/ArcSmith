@@ -1,14 +1,56 @@
+import { useEffect } from 'react';
 import { ReactFlowProvider } from '@xyflow/react';
 import { useTheme } from './hooks/useTheme';
-import { useProjectStore } from './store/projectStore';
-import GraphCanvas from './components/GraphCanvas';
-import InspectorPanel from './components/InspectorPanel';
+import { useProjectStore } from './store/projectStore.ts';
+import GraphCanvas from './components/GraphCanvas.tsx';
+import InspectorPanel from './components/InspectorPanel.tsx';
 import { Moon, Sun, Sparkles } from 'lucide-react';
-import { saveProject, loadProject } from './utils/fileSystem';
+import { saveProject, loadProject } from './utils/fileSystem.ts';
 
 function App() {
   const { toggleTheme, isDark } = useTheme();
   const store = useProjectStore();
+
+  // Synchronize store updates with the Rust background API server
+  useEffect(() => {
+    const isTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+    if (!isTauri) return;
+
+    let unlistenFn: (() => void) | null = null;
+
+    // Listen for project updates received via Rust TCP REST API
+    import('@tauri-apps/api/event').then(({ listen }) => {
+      listen<string>('load_project_api', (event) => {
+        try {
+          const parsed = JSON.parse(event.payload);
+          store.loadProject(parsed);
+        } catch (e) {
+          console.error("[ArcSmith API] Failed to parse API-received project payload:", e);
+        }
+      }).then((unsub) => {
+        unlistenFn = unsub;
+      });
+    });
+
+    // Synchronize initial project state
+    import('@tauri-apps/api/core').then(({ invoke }) => {
+      invoke('sync_project_state', { projectJson: JSON.stringify(store.project) })
+        .catch(err => console.error("[ArcSmith API] Initial sync failed:", err));
+    });
+
+    // Subscribe to store updates to notify Rust backend Mutex
+    const unsubStore = useProjectStore.subscribe((state) => {
+      import('@tauri-apps/api/core').then(({ invoke }) => {
+        invoke('sync_project_state', { projectJson: JSON.stringify(state.project) })
+          .catch(err => console.error("[ArcSmith API] State sync failed:", err));
+      });
+    });
+
+    return () => {
+      if (unlistenFn) unlistenFn();
+      unsubStore();
+    };
+  }, []);
 
   const handleNewProject = () => {
     if (confirm("Start a new project? Unsaved changes will be lost.")) {

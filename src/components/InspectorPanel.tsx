@@ -15,24 +15,27 @@ import {
   Image as ImageIcon,
   Check,
   X,
-  Edit2
+  Edit2,
+  MapPin,
+  Info
 } from 'lucide-react';
 import { importAsset } from '../utils/fileSystem.ts';
 import { getAssetUrl } from '../utils/assetHelper.ts';
 
-type TabType = 'active-node' | 'scenes' | 'characters' | 'variables' | 'assets';
+type TabType = 'active-node' | 'project' | 'scenes' | 'characters' | 'environments' | 'variables' | 'assets';
 
 export default function InspectorPanel() {
   const store = useProjectStore();
   const [activeTab, setActiveTab] = useState<TabType>('active-node');
   
-  // Local states for creations
+  // Local creation states
   const [newCharName, setNewCharName] = useState('');
   const [newVarName, setNewVarName] = useState('');
   const [newVarType, setNewVarType] = useState<VariableType>('bool');
   const [newVarVal, setNewVarVal] = useState('false');
   const [newSceneName, setNewSceneName] = useState('');
   const [newSceneColor, setNewSceneColor] = useState('#8b5cf6');
+  const [newEnvName, setNewEnvName] = useState('');
 
   // Inline editing states
   const [editingVarId, setEditingVarId] = useState<string | null>(null);
@@ -47,9 +50,12 @@ export default function InspectorPanel() {
   const [editSceneName, setEditSceneName] = useState('');
   const [editSceneColor, setEditSceneColor] = useState('#8b5cf6');
 
+  const [editingEnvId, setEditingEnvId] = useState<string | null>(null);
+  const [editEnvName, setEditEnvName] = useState('');
+
   const selectedNode = store.selectedNodeId ? store.project.nodes[store.selectedNodeId] : null;
 
-  // Auto-switch to active node tab when a node is selected
+  // Auto-switch to active node tab when a node is selected on the canvas
   React.useEffect(() => {
     if (selectedNode) {
       setActiveTab('active-node');
@@ -60,6 +66,7 @@ export default function InspectorPanel() {
     await importAsset();
   };
 
+  // --- Character Handlers ---
   const addCharacter = () => {
     if (!newCharName.trim()) return;
     const success = store.addCharacter(newCharName.trim());
@@ -75,9 +82,9 @@ export default function InspectorPanel() {
     setEditCharName(name);
   };
 
-  const handleSaveChar = (id: string, portraits: string[]) => {
+  const handleSaveChar = (id: string, char: any) => {
     if (!editCharName.trim()) return;
-    const success = store.updateCharacter(id, editCharName.trim(), portraits);
+    const success = store.updateCharacter(id, editCharName.trim(), char.portraits, char.customProperties);
     if (success) {
       setEditingCharId(null);
     } else {
@@ -85,6 +92,36 @@ export default function InspectorPanel() {
     }
   };
 
+  // --- Environment Handlers ---
+  const addEnvironment = () => {
+    if (!newEnvName.trim()) return;
+    const success = store.addEnvironment(newEnvName.trim());
+    if (success) {
+      setNewEnvName('');
+    } else {
+      alert("An environment with this name already exists!");
+    }
+  };
+
+  const handleStartEditEnv = (id: string, name: string) => {
+    setEditingEnvId(id);
+    setEditEnvName(name);
+  };
+
+  const handleSaveEnv = (id: string) => {
+    if (!editEnvName.trim()) return;
+    const env = store.project.environments[id];
+    if (env) {
+      const success = store.updateEnvironment(id, editEnvName.trim(), env.description, env.imagePath, env.customProperties);
+      if (success) {
+        setEditingEnvId(null);
+      } else {
+        alert("An environment with this name already exists!");
+      }
+    }
+  };
+
+  // --- Variable Handlers ---
   const addVariable = () => {
     if (!newVarName.trim()) return;
     let typedVal: boolean | number | string = false;
@@ -123,6 +160,7 @@ export default function InspectorPanel() {
     }
   };
 
+  // --- Scene Handlers ---
   const addScene = () => {
     if (!newSceneName.trim()) return;
     const success = store.addScene(newSceneName.trim(), newSceneColor);
@@ -149,7 +187,6 @@ export default function InspectorPanel() {
     }
   };
 
-  // Safe variables reference lookup for active node
   const activeNodeVar = (selectedNode && selectedNode.data.variableId) 
     ? store.project.variables[selectedNode.data.variableId] 
     : null;
@@ -157,12 +194,14 @@ export default function InspectorPanel() {
   return (
     <div className="w-80 border-l border-border bg-card text-card-foreground flex flex-col h-full select-none shadow-[-4px_0_20px_rgba(0,0,0,0.03)] dark:shadow-none">
       {/* Tabs Headers */}
-      <div className="flex border-b border-border bg-muted/65">
+      <div className="flex border-b border-border bg-muted/65 overflow-x-auto shrink-0 scrollbar-none">
         {(
           [
-            { id: 'active-node', icon: Settings, label: 'Properties' },
+            { id: 'active-node', icon: Settings, label: 'Node Info' },
+            { id: 'project', icon: Info, label: 'Project' },
             { id: 'scenes', icon: Layers, label: 'Scenes' },
             { id: 'characters', icon: Users, label: 'Cast' },
+            { id: 'environments', icon: MapPin, label: 'Environments' },
             { id: 'variables', icon: Database, label: 'State' },
             { id: 'assets', icon: FileImage, label: 'Assets' }
           ] as const
@@ -171,7 +210,7 @@ export default function InspectorPanel() {
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
             title={tab.label}
-            className={`flex-1 py-3 flex items-center justify-center border-b-2 text-xs transition-all duration-150 cursor-pointer ${
+            className={`px-3.5 py-3 flex items-center justify-center border-b-2 text-xs transition-all duration-150 cursor-pointer shrink-0 ${
               activeTab === tab.id
                 ? 'border-primary text-primary font-medium bg-card'
                 : 'border-transparent text-muted-foreground hover:text-foreground'
@@ -264,6 +303,25 @@ export default function InspectorPanel() {
                       </div>
                     )}
                   </>
+                )}
+
+                {/* --- Location / Environment reference --- */}
+                {(selectedNode.type === 'dialogue' || selectedNode.type === 'monologue') && (
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold text-muted-foreground uppercase flex items-center gap-1">
+                      <MapPin className="w-3.5 h-3.5" /> Location / Environment
+                    </label>
+                    <select
+                      value={selectedNode.data.environmentId || ''}
+                      onChange={(e) => store.updateNodeData(selectedNode.id, { environmentId: e.target.value || undefined })}
+                      className="w-full bg-input-bg border border-border rounded-lg px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                    >
+                      <option value="">Select Environment...</option>
+                      {Object.values(store.project.environments || {}).map((env) => (
+                        <option key={env.id} value={env.id}>{env.name}</option>
+                      ))}
+                    </select>
+                  </div>
                 )}
 
                 {/* --- Condition Operator & Value --- */}
@@ -509,54 +567,78 @@ export default function InspectorPanel() {
                 </div>
               </div>
             ) : (
-              /* If no node is selected, show general project settings */
-              <div className="space-y-4">
-                <div className="border-b border-border pb-2">
-                  <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Project Properties</span>
-                </div>
-                
-                <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-muted-foreground uppercase">Project Title</label>
-                  <input
-                    type="text"
-                    value={store.project.title}
-                    onChange={(e) => store.updateProjectMeta(e.target.value, store.project.description)}
-                    className="w-full bg-input-bg border border-border rounded-lg px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-muted-foreground uppercase">Description</label>
-                  <textarea
-                    rows={4}
-                    value={store.project.description}
-                    onChange={(e) => store.updateProjectMeta(store.project.title, e.target.value)}
-                    className="w-full bg-input-bg border border-border rounded-lg px-3 py-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary resize-none leading-relaxed"
-                  />
-                </div>
-
-                <div className="p-3 bg-secondary/30 border border-border/50 rounded-xl space-y-2">
-                  <div className="flex justify-between text-[10px] text-muted-foreground font-semibold">
-                    <span>Active Scene Nodes:</span>
-                    <span className="text-foreground">
-                      {Object.values(store.project.nodes).filter(n => n.sceneId === store.activeSceneId).length}
-                    </span>
-                  </div>
-                  <div className="flex justify-between text-[10px] text-muted-foreground font-semibold">
-                    <span>Total Nodes:</span>
-                    <span className="text-foreground">{Object.keys(store.project.nodes).length}</span>
-                  </div>
-                  <div className="flex justify-between text-[10px] text-muted-foreground font-semibold">
-                    <span>Variables Loaded:</span>
-                    <span className="text-foreground">{Object.keys(store.project.variables).length}</span>
-                  </div>
-                </div>
+              /* If no node is selected, show placeholder */
+              <div className="flex flex-col items-center justify-center py-20 text-center space-y-2">
+                <Settings className="w-8 h-8 text-muted-foreground/45 animate-pulse" />
+                <span className="text-xs font-semibold text-muted-foreground">No node selected</span>
+                <span className="text-[10px] text-muted-foreground/75 px-6 leading-relaxed">
+                  Select any node on the graph canvas to configure dialogue lines, conditions, variables, or jumps.
+                </span>
               </div>
             )}
           </div>
         )}
 
-        {/* TAB 2: SCENE NAVIGATOR */}
+        {/* TAB 2: GENERAL PROJECT SETTINGS */}
+        {activeTab === 'project' && (
+          <div className="space-y-4">
+            <div className="border-b border-border pb-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Project Properties</span>
+            </div>
+            
+            <div className="space-y-1">
+              <label className="text-[10px] font-bold text-muted-foreground uppercase">Project Title</label>
+              <input
+                type="text"
+                value={store.project.title}
+                onChange={(e) => store.updateProjectMeta(e.target.value, store.project.description)}
+                className="w-full bg-input-bg border border-border rounded-lg px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-[10px] font-bold text-muted-foreground uppercase">Description</label>
+              <textarea
+                rows={4}
+                value={store.project.description}
+                onChange={(e) => store.updateProjectMeta(store.project.title, e.target.value)}
+                className="w-full bg-input-bg border border-border rounded-lg px-3 py-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary resize-none leading-relaxed"
+              />
+            </div>
+
+            <div className="p-3 bg-secondary/30 border border-border/50 rounded-xl space-y-2">
+              <div className="flex justify-between text-[10px] text-muted-foreground font-semibold">
+                <span>Active Scene Nodes:</span>
+                <span className="text-foreground">
+                  {Object.values(store.project.nodes).filter(n => n.sceneId === store.activeSceneId).length}
+                </span>
+              </div>
+              <div className="flex justify-between text-[10px] text-muted-foreground font-semibold">
+                <span>Total Nodes:</span>
+                <span className="text-foreground">{Object.keys(store.project.nodes).length}</span>
+              </div>
+              <div className="flex justify-between text-[10px] text-muted-foreground font-semibold">
+                <span>Variables Loaded:</span>
+                <span className="text-foreground">{Object.keys(store.project.variables).length}</span>
+              </div>
+              <div className="flex justify-between text-[10px] text-muted-foreground font-semibold">
+                <span>Environments Configured:</span>
+                <span className="text-foreground">{Object.keys(store.project.environments || {}).length}</span>
+              </div>
+            </div>
+
+            {/* AI API Info Box */}
+            <div className="p-3.5 bg-primary/5 border border-primary/20 rounded-xl space-y-1">
+              <span className="text-[10px] font-bold text-primary uppercase tracking-wider block">Local Agent API Enabled</span>
+              <p className="text-[10px] text-muted-foreground leading-relaxed">
+                ArcSmith is listening on <code className="font-mono text-primary bg-primary/5 px-1 py-0.5 rounded">http://localhost:14230</code>.
+                External LLM or AI coding agents can query <code className="font-mono text-foreground">GET /api/project</code> or overwrite the project tree with <code className="font-mono text-foreground">POST /api/project</code>.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 3: SCENE NAVIGATOR */}
         {activeTab === 'scenes' && (
           <div className="space-y-4">
             <div className="border-b border-border pb-2 flex items-center justify-between">
@@ -671,7 +753,7 @@ export default function InspectorPanel() {
           </div>
         )}
 
-        {/* TAB 3: CAST / CHARACTERS */}
+        {/* TAB 4: CAST / CHARACTERS */}
         {activeTab === 'characters' && (
           <div className="space-y-4">
             <div className="border-b border-border pb-2">
@@ -719,7 +801,7 @@ export default function InspectorPanel() {
                           Cancel
                         </button>
                         <button 
-                          onClick={() => handleSaveChar(char.id, char.portraits)}
+                          onClick={() => handleSaveChar(char.id, char)}
                           className="px-2.5 py-1 rounded bg-primary text-[10px] text-primary-foreground hover:opacity-95 cursor-pointer"
                         >
                           Save
@@ -762,7 +844,8 @@ export default function InspectorPanel() {
                                   onClick={() => store.updateCharacter(
                                     char.id, 
                                     char.name, 
-                                    char.portraits.filter(pPath => pPath !== p)
+                                    char.portraits.filter(pPath => pPath !== p),
+                                    char.customProperties
                                   )}
                                   className="text-muted-foreground hover:text-destructive cursor-pointer"
                                 >
@@ -779,7 +862,7 @@ export default function InspectorPanel() {
                           onChange={(e) => {
                             if (!e.target.value) return;
                             if (!char.portraits.includes(e.target.value)) {
-                              store.updateCharacter(char.id, char.name, [...char.portraits, e.target.value]);
+                              store.updateCharacter(char.id, char.name, [...char.portraits, e.target.value], char.customProperties);
                             }
                           }}
                           className="w-full bg-input-bg border border-border rounded-lg px-2 py-1 text-[10px] text-muted-foreground mt-1"
@@ -791,6 +874,63 @@ export default function InspectorPanel() {
                           })}
                         </select>
                       </div>
+
+                      {/* Character Metadata Fields */}
+                      <div className="space-y-1.5 pt-1.5 border-t border-border/30">
+                        <span className="text-[8px] font-bold text-muted-foreground uppercase">Metadata</span>
+                        <div className="space-y-1">
+                          {Object.entries(char.customProperties || {}).map(([key, val]) => (
+                            <div key={key} className="flex gap-1.5 items-center justify-between">
+                              <span className="text-[9px] font-mono bg-muted/60 px-1.5 py-0.5 rounded truncate flex-1 text-foreground" title={`${key}: ${val}`}>
+                                {key}: <span className="font-sans text-muted-foreground">{val}</span>
+                              </span>
+                              <button
+                                onClick={() => {
+                                  const nextProps = { ...char.customProperties };
+                                  delete nextProps[key];
+                                  store.updateCharacter(char.id, char.name, char.portraits, nextProps);
+                                }}
+                                className="text-muted-foreground hover:text-destructive p-0.5 cursor-pointer shrink-0"
+                              >
+                                <X className="w-3 h-3" />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+
+                        {/* Add metadata field */}
+                        <div className="flex gap-1 pt-1">
+                          <input 
+                            type="text" 
+                            placeholder="key" 
+                            id={`char-prop-key-${char.id}`}
+                            className="w-1/2 bg-input-bg border border-border rounded px-1.5 py-0.5 text-[9px]"
+                          />
+                          <input 
+                            type="text" 
+                            placeholder="val" 
+                            id={`char-prop-val-${char.id}`}
+                            className="w-1/2 bg-input-bg border border-border rounded px-1.5 py-0.5 text-[9px]"
+                          />
+                          <button
+                            onClick={() => {
+                              const keyEl = document.getElementById(`char-prop-key-${char.id}`) as HTMLInputElement;
+                              const valEl = document.getElementById(`char-prop-val-${char.id}`) as HTMLInputElement;
+                              const key = keyEl?.value.trim();
+                              const val = valEl?.value.trim();
+                              if (key && val) {
+                                const nextProps = { ...char.customProperties, [key]: val };
+                                store.updateCharacter(char.id, char.name, char.portraits, nextProps);
+                                if (keyEl) keyEl.value = '';
+                                if (valEl) valEl.value = '';
+                              }
+                            }}
+                            className="px-1.5 py-0.5 rounded bg-primary text-primary-foreground text-[9px] font-bold cursor-pointer"
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
                     </>
                   )}
                 </div>
@@ -799,7 +939,204 @@ export default function InspectorPanel() {
           </div>
         )}
 
-        {/* TAB 4: VARIABLE STATE MANAGER */}
+        {/* TAB 5: ENVIRONMENTS */}
+        {activeTab === 'environments' && (
+          <div className="space-y-4">
+            <div className="border-b border-border pb-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Environments</span>
+            </div>
+
+            {/* Create Environment */}
+            <div className="flex gap-2">
+              <input
+                type="text"
+                placeholder="Environment name..."
+                value={newEnvName}
+                onChange={(e) => setNewEnvName(e.target.value)}
+                className="flex-1 min-w-0 bg-input-bg border border-border rounded-lg px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+              />
+              <button 
+                onClick={addEnvironment}
+                className="p-2 rounded-lg bg-primary text-primary-foreground hover:opacity-90 transition-opacity cursor-pointer shrink-0"
+              >
+                <Plus className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Environments List */}
+            <div className="space-y-3">
+              {Object.values(store.project.environments || {}).map((env) => (
+                <div key={env.id} className="group p-3 bg-secondary/25 border border-border rounded-xl space-y-2 relative transition-all">
+                  {editingEnvId === env.id ? (
+                    /* Inline Environment Rename */
+                    <div className="space-y-2">
+                      <div className="space-y-1">
+                        <label className="text-[9px] font-bold text-muted-foreground uppercase">Rename Environment</label>
+                        <input
+                          type="text"
+                          value={editEnvName}
+                          onChange={(e) => setEditEnvName(e.target.value)}
+                          className="w-full bg-input-bg border border-border rounded-lg px-2.5 py-1 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                        />
+                      </div>
+                      <div className="flex justify-end gap-1.5">
+                        <button 
+                          onClick={() => setEditingEnvId(null)}
+                          className="px-2.5 py-1 rounded bg-secondary text-[10px] text-foreground hover:opacity-95 cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                        <button 
+                          onClick={() => handleSaveEnv(env.id)}
+                          className="px-2.5 py-1 rounded bg-primary text-[10px] text-primary-foreground hover:opacity-95 cursor-pointer"
+                        >
+                          Save
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    /* Environment Details */
+                    <>
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-foreground">{env.name}</span>
+                        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 hover:opacity-100 transition-opacity shrink-0">
+                          <button 
+                            onClick={() => handleStartEditEnv(env.id, env.name)}
+                            className="p-1 rounded text-muted-foreground hover:bg-secondary transition-colors"
+                            title="Rename Environment"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                          </button>
+                          <button 
+                            onClick={() => store.deleteEnvironment(env.id)}
+                            className="text-destructive hover:bg-destructive/10 p-1 rounded transition-colors"
+                            title="Delete Environment"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Description Editor */}
+                      <div className="space-y-0.5">
+                        <label className="text-[8px] font-bold text-muted-foreground uppercase block">Description</label>
+                        <textarea
+                          rows={2}
+                          value={env.description}
+                          onChange={(e) => store.updateEnvironment(env.id, env.name, e.target.value, env.imagePath, env.customProperties)}
+                          placeholder="e.g. Throne room of the emperor..."
+                          className="w-full bg-input-bg border border-border rounded px-2 py-1 text-[10px] text-foreground focus:outline-none focus:ring-1 focus:ring-primary resize-none leading-normal"
+                        />
+                      </div>
+
+                      {/* Image / Concept Art Selector */}
+                      <div className="space-y-1">
+                        <label className="text-[8px] font-bold text-muted-foreground uppercase flex items-center gap-1">
+                          <ImageIcon className="w-3 h-3" /> Location Art
+                        </label>
+                        {env.imagePath ? (
+                          <div className="relative group/img rounded-lg overflow-hidden border border-border/50 h-16 bg-muted">
+                            <img 
+                              src={getAssetUrl(env.imagePath)} 
+                              alt={env.name} 
+                              className="w-full h-full object-cover" 
+                            />
+                            <button
+                              onClick={() => store.updateEnvironment(env.id, env.name, env.description, undefined, env.customProperties)}
+                              className="absolute top-1 right-1 bg-destructive/90 text-destructive-foreground p-0.5 rounded opacity-0 group-hover/img:opacity-100 transition-opacity cursor-pointer"
+                              title="Clear Image"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          </div>
+                        ) : (
+                          <select
+                            value=""
+                            onChange={(e) => {
+                              if (!e.target.value) return;
+                              store.updateEnvironment(env.id, env.name, env.description, e.target.value, env.customProperties);
+                            }}
+                            className="w-full bg-input-bg border border-border rounded px-2 py-1 text-[10px] text-muted-foreground"
+                          >
+                            <option value="">+ Bind Environment Art...</option>
+                            {store.project.assets.map((asset) => {
+                              const name = asset.split('/').pop() || asset;
+                              return <option key={asset} value={asset}>{name}</option>;
+                            })}
+                          </select>
+                        )}
+                      </div>
+
+                      {/* Custom Properties Manager */}
+                      <div className="space-y-1.5 pt-1.5 border-t border-border/30">
+                        <span className="text-[8px] font-bold text-muted-foreground uppercase">Metadata</span>
+                        <div className="space-y-1">
+                          {Object.entries(env.customProperties || {}).map(([key, val]) => (
+                            <div key={key} className="flex gap-1.5 items-center justify-between">
+                              <span className="text-[9px] font-mono bg-muted/60 px-1.5 py-0.5 rounded truncate flex-1 text-foreground" title={`${key}: ${val}`}>
+                                {key}: <span className="font-sans text-muted-foreground">{val}</span>
+                              </span>
+                              <button
+                                onClick={() => {
+                                  const nextProps = { ...env.customProperties };
+                                  delete nextProps[key];
+                                  store.updateEnvironment(env.id, env.name, env.description, env.imagePath, nextProps);
+                                }}
+                                className="text-muted-foreground hover:text-destructive p-0.5 cursor-pointer shrink-0"
+                              >
+                                <X className="w-3 h-3" />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+
+                        {/* Add metadata field */}
+                        <div className="flex gap-1 pt-1">
+                          <input 
+                            type="text" 
+                            placeholder="key" 
+                            id={`env-prop-key-${env.id}`}
+                            className="w-1/2 bg-input-bg border border-border rounded px-1.5 py-0.5 text-[9px]"
+                          />
+                          <input 
+                            type="text" 
+                            placeholder="val" 
+                            id={`env-prop-val-${env.id}`}
+                            className="w-1/2 bg-input-bg border border-border rounded px-1.5 py-0.5 text-[9px]"
+                          />
+                          <button
+                            onClick={() => {
+                              const keyEl = document.getElementById(`env-prop-key-${env.id}`) as HTMLInputElement;
+                              const valEl = document.getElementById(`env-prop-val-${env.id}`) as HTMLInputElement;
+                              const key = keyEl?.value.trim();
+                              const val = valEl?.value.trim();
+                              if (key && val) {
+                                const nextProps = { ...env.customProperties, [key]: val };
+                                store.updateEnvironment(env.id, env.name, env.description, env.imagePath, nextProps);
+                                if (keyEl) keyEl.value = '';
+                                if (valEl) valEl.value = '';
+                              }
+                            }}
+                            className="px-1.5 py-0.5 rounded bg-primary text-primary-foreground text-[9px] font-bold cursor-pointer"
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+              ))}
+              {Object.keys(store.project.environments || {}).length === 0 && (
+                <div className="text-center py-6 text-[10px] text-muted-foreground italic leading-relaxed">
+                  No environments configured yet.<br />Add locations like "Throne Room" or "City Gates".
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* TAB 6: VARIABLE STATE MANAGER */}
         {activeTab === 'variables' && (
           <div className="space-y-4">
             <div className="border-b border-border pb-2">
@@ -938,7 +1275,7 @@ export default function InspectorPanel() {
           </div>
         )}
 
-        {/* TAB 5: LOCAL ASSET LIBRARY */}
+        {/* TAB 7: LOCAL ASSET LIBRARY */}
         {activeTab === 'assets' && (
           <div className="space-y-4">
             <div className="border-b border-border pb-2 flex items-center justify-between">
@@ -969,7 +1306,7 @@ export default function InspectorPanel() {
                     {/* Delete asset overlay */}
                     <button 
                       onClick={() => {
-                        if (confirm(`Remove this asset from project? All associated character portraits and node preview references will be cleared.`)) {
+                        if (confirm(`Remove this asset from project? All associated character portraits, environments, and node preview references will be cleared.`)) {
                           store.deleteAsset(asset);
                         }
                       }}

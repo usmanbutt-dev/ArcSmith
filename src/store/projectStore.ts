@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { ProjectData, Character, Variable, Scene, ArcNode, ArcConnection, NodeType, NodeData, VariableType } from '../types/project.ts';
+import type { ProjectData, Character, Environment, Variable, Scene, ArcNode, ArcConnection, NodeType, NodeData, VariableType } from '../types/project.ts';
 
 interface ProjectState {
   // Store Data
@@ -21,8 +21,13 @@ interface ProjectState {
 
   // Character Actions
   addCharacter: (name: string) => boolean;
-  updateCharacter: (id: string, name: string, portraits: string[]) => boolean;
+  updateCharacter: (id: string, name: string, portraits: string[], customProperties?: Record<string, string>) => boolean;
   deleteCharacter: (id: string) => void;
+
+  // Environment Actions
+  addEnvironment: (name: string) => boolean;
+  updateEnvironment: (id: string, name: string, description: string, imagePath?: string, customProperties?: Record<string, string>) => boolean;
+  deleteEnvironment: (id: string) => void;
 
   // Variable Actions
   addVariable: (name: string, type: VariableType, value: boolean | number | string) => boolean;
@@ -58,6 +63,7 @@ const initialProject: ProjectData = {
   description: "A branching story created in ArcSmith",
   entryNodeId: null,
   characters: {},
+  environments: {},
   variables: {},
   scenes: {
     "default": { id: "default", name: "Main Story", color: "#8b5cf6" }
@@ -88,6 +94,28 @@ export const useProjectStore = create<ProjectState>((set, get) => {
     future: [],
 
     loadProject: (project) => {
+      // Sanitize characters to ensure customProperties is defined
+      const sanitizedCharacters: Record<string, Character> = {};
+      if (project.characters) {
+        Object.entries(project.characters).forEach(([id, char]) => {
+          sanitizedCharacters[id] = {
+            ...char,
+            customProperties: char.customProperties || {}
+          };
+        });
+      }
+
+      // Sanitize environments to ensure customProperties is defined
+      const sanitizedEnvironments: Record<string, Environment> = {};
+      if (project.environments) {
+        Object.entries(project.environments).forEach(([id, env]) => {
+          sanitizedEnvironments[id] = {
+            ...env,
+            customProperties: env.customProperties || {}
+          };
+        });
+      }
+
       const sanitized: ProjectData = {
         title: project.title || "Untitled Narrative",
         description: project.description || "",
@@ -95,7 +123,8 @@ export const useProjectStore = create<ProjectState>((set, get) => {
         scenes: project.scenes || {},
         nodes: project.nodes || {},
         connections: project.connections || [],
-        characters: project.characters || {},
+        characters: sanitizedCharacters,
+        environments: sanitizedEnvironments,
         variables: project.variables || {},
         assets: project.assets || []
       };
@@ -154,7 +183,7 @@ export const useProjectStore = create<ProjectState>((set, get) => {
       if (nameExists) return false;
 
       const id = generateId();
-      const newChar: Character = { id, name: name.trim(), portraits: [] };
+      const newChar: Character = { id, name: name.trim(), portraits: [], customProperties: {} };
       commit({
         ...get().project,
         characters: { ...get().project.characters, [id]: newChar }
@@ -162,7 +191,7 @@ export const useProjectStore = create<ProjectState>((set, get) => {
       return true;
     },
 
-    updateCharacter: (id, name, portraits) => {
+    updateCharacter: (id, name, portraits, customProperties) => {
       const nameExists = Object.values(get().project.characters).some(
         (c) => c.id !== id && c.name.trim().toLowerCase() === name.trim().toLowerCase()
       );
@@ -170,7 +199,12 @@ export const useProjectStore = create<ProjectState>((set, get) => {
 
       const characters = { ...get().project.characters };
       if (characters[id]) {
-        characters[id] = { ...characters[id], name: name.trim(), portraits };
+        characters[id] = { 
+          ...characters[id], 
+          name: name.trim(), 
+          portraits, 
+          customProperties: customProperties || characters[id].customProperties || {} 
+        };
         commit({ ...get().project, characters });
         return true;
       }
@@ -193,6 +227,66 @@ export const useProjectStore = create<ProjectState>((set, get) => {
       });
 
       commit({ ...get().project, characters, nodes });
+    },
+
+    // --- Environment Actions ---
+    addEnvironment: (name) => {
+      const nameExists = Object.values(get().project.environments).some(
+        (e) => e.name.trim().toLowerCase() === name.trim().toLowerCase()
+      );
+      if (nameExists) return false;
+
+      const id = generateId();
+      const newEnv: Environment = { 
+        id, 
+        name: name.trim(), 
+        description: "", 
+        customProperties: {} 
+      };
+      commit({
+        ...get().project,
+        environments: { ...get().project.environments, [id]: newEnv }
+      });
+      return true;
+    },
+
+    updateEnvironment: (id, name, description, imagePath, customProperties) => {
+      const nameExists = Object.values(get().project.environments).some(
+        (e) => e.id !== id && e.name.trim().toLowerCase() === name.trim().toLowerCase()
+      );
+      if (nameExists) return false;
+
+      const environments = { ...get().project.environments };
+      if (environments[id]) {
+        environments[id] = { 
+          id, 
+          name: name.trim(), 
+          description, 
+          imagePath, 
+          customProperties: customProperties || environments[id].customProperties || {} 
+        };
+        commit({ ...get().project, environments });
+        return true;
+      }
+      return false;
+    },
+
+    deleteEnvironment: (id) => {
+      const environments = { ...get().project.environments };
+      delete environments[id];
+
+      // Remove environment reference from nodes
+      const nodes = { ...get().project.nodes };
+      Object.keys(nodes).forEach((nodeId) => {
+        if (nodes[nodeId].data.environmentId === id) {
+          nodes[nodeId] = {
+            ...nodes[nodeId],
+            data: { ...nodes[nodeId].data, environmentId: undefined }
+          };
+        }
+      });
+
+      commit({ ...get().project, environments, nodes });
     },
 
     // --- Variable Actions ---

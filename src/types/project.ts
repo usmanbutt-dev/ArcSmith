@@ -2,6 +2,15 @@ export interface Character {
   id: string;
   name: string;
   portraits: string[]; // Relative paths or filenames
+  customProperties?: Record<string, string>; // Custom metadata key-value properties
+}
+
+export interface Environment {
+  id: string;
+  name: string;
+  description: string;
+  imagePath?: string; // Relative path to environment concept art or image
+  customProperties?: Record<string, string>; // Custom metadata key-value properties
 }
 
 export type VariableType = 'bool' | 'int' | 'str';
@@ -26,6 +35,7 @@ export interface NodeData {
   text?: string;               // Dialogue / Monologue content
   characterId?: string;        // Dialogue character
   portrait?: string;           // Dialogue character portrait filename
+  environmentId?: string;      // Active environment / location reference
   audio?: string;              // Audio cue relative path
   variableId?: string;         // Variable reference (Condition/Set)
   conditionOperator?: '==' | '!=' | '>' | '<' | '>=' | '<='; // Comparison
@@ -59,6 +69,7 @@ export interface ProjectData {
   description: string;
   entryNodeId: string | null;
   characters: Record<string, Character>;
+  environments: Record<string, Environment>; // New environment registry
   variables: Record<string, Variable>;
   scenes: Record<string, Scene>;
   nodes: Record<string, ArcNode>;

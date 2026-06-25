@@ -1,7 +1,7 @@
 import React from 'react';
 import { Handle, Position } from '@xyflow/react';
 import type { NodeProps } from '@xyflow/react';
-import { MessageSquare, AlignLeft, GitCommit, Split, Edit3, ArrowRight, Image as ImageIcon } from 'lucide-react';
+import { MessageSquare, AlignLeft, GitCommit, Split, Edit3, ArrowRight, Image as ImageIcon, MapPin } from 'lucide-react';
 import { useProjectStore } from '../store/projectStore.ts';
 import { getAssetUrl } from '../utils/assetHelper.ts';
 import type { NodeData } from '../types/project.ts';
@@ -61,6 +61,16 @@ export const DialogueNode = ({ data, selected }: NodeProps) => {
           </p>
         </div>
 
+        {/* Environment Tag */}
+        {nodeData.environmentId && store.project.environments[nodeData.environmentId] && (
+          <div className="flex items-center gap-1 text-[9px] text-muted-foreground bg-muted/40 border border-border/50 px-2 py-0.5 rounded-md w-fit">
+            <MapPin className="w-2.5 h-2.5 text-primary/75" />
+            <span className="truncate max-w-[150px] font-medium">
+              {store.project.environments[nodeData.environmentId].name}
+            </span>
+          </div>
+        )}
+
         {/* Dynamic Storyboard Preview */}
         {nodeData.imageAttachment && (
           <div className="mt-2 border border-border/50 rounded-lg overflow-hidden relative group">
@@ -83,6 +93,7 @@ export const DialogueNode = ({ data, selected }: NodeProps) => {
 
 // Monologue Node Component
 export const MonologueNode = ({ data, selected }: NodeProps) => {
+  const store = useProjectStore();
   const nodeData = data as unknown as NodeData;
   return (
     <div className={`w-60 rounded-xl border bg-card text-card-foreground shadow-md transition-all duration-200 overflow-hidden ${
@@ -97,10 +108,20 @@ export const MonologueNode = ({ data, selected }: NodeProps) => {
         colorClass="text-node-monologue border-l-4 border-l-node-monologue" 
       />
 
-      <div className="p-3">
+      <div className="p-3 space-y-2">
         <p className="text-xs text-muted-foreground line-clamp-4 leading-relaxed">
           {nodeData.text || <em className="italic opacity-50">Empty narration text...</em>}
         </p>
+
+        {/* Environment Tag */}
+        {nodeData.environmentId && store.project.environments[nodeData.environmentId] && (
+          <div className="flex items-center gap-1 text-[9px] text-muted-foreground bg-muted/40 border border-border/50 px-2 py-0.5 rounded-md w-fit">
+            <MapPin className="w-2.5 h-2.5 text-primary/75" />
+            <span className="truncate max-w-[150px] font-medium">
+              {store.project.environments[nodeData.environmentId].name}
+            </span>
+          </div>
+        )}
 
         {nodeData.imageAttachment && (
           <div className="mt-2 border border-border/50 rounded-lg overflow-hidden">
