@@ -1,122 +1,99 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
-import './App.css'
+import { ReactFlowProvider } from '@xyflow/react';
+import { useTheme } from './hooks/useTheme';
+import { useProjectStore } from './store/projectStore';
+import GraphCanvas from './components/GraphCanvas';
+import InspectorPanel from './components/InspectorPanel';
+import { Moon, Sun, Sparkles } from 'lucide-react';
+import { saveProject, loadProject } from './utils/fileSystem';
 
 function App() {
-  const [count, setCount] = useState(0)
+  const { toggleTheme, isDark } = useTheme();
+  const store = useProjectStore();
+
+  const handleNewProject = () => {
+    if (confirm("Start a new project? Unsaved changes will be lost.")) {
+      store.newProject();
+    }
+  };
+
+  const handleLoad = async () => {
+    await loadProject();
+  };
+
+  const handleSave = async () => {
+    await saveProject();
+  };
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <ReactFlowProvider>
+      <div className="w-full h-full flex flex-col bg-background text-foreground transition-colors duration-200">
+        
+        {/* Top Navbar */}
+        <header className="h-14 border-b border-border bg-card/60 backdrop-blur-md flex items-center justify-between px-4 shrink-0 z-10">
+          <div className="flex items-center gap-2">
+            <div className="bg-primary/10 p-1.5 rounded-xl border border-primary/20 text-primary flex items-center justify-center">
+              <Sparkles className="w-5 h-5" />
+            </div>
+            <div className="flex flex-col">
+              <span className="font-bold text-sm tracking-wide">ArcSmith</span>
+              <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">Narrative Designer</span>
+            </div>
+          </div>
 
-      <div className="ticks"></div>
+          {/* Project Title (Middle) */}
+          <div className="text-center flex flex-col min-w-0 max-w-sm">
+            <span className="text-xs font-semibold truncate text-foreground">{store.project.title}</span>
+            <span className="text-[9px] text-muted-foreground truncate">{store.project.description || 'No description'}</span>
+          </div>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+          {/* Header Controls (Right) */}
+          <div className="flex items-center gap-2">
+            {/* Theme Toggle */}
+            <button
+              onClick={toggleTheme}
+              className="p-2 rounded-xl border border-border bg-card/40 hover:bg-secondary text-foreground transition-all duration-150 cursor-pointer"
+              title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
+            >
+              {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+            <div className="w-px h-6 bg-border mx-1" />
+
+            {/* Project Buttons */}
+            <button
+              onClick={handleNewProject}
+              className="px-3 py-1.5 rounded-xl border border-border bg-card/40 hover:bg-secondary text-xs font-semibold text-foreground transition-all cursor-pointer"
+            >
+              New
+            </button>
+            <button
+              onClick={handleLoad}
+              className="px-3 py-1.5 rounded-xl border border-border bg-card/40 hover:bg-secondary text-xs font-semibold text-foreground transition-all cursor-pointer"
+            >
+              Open
+            </button>
+            <button
+              onClick={handleSave}
+              className="px-3.5 py-1.5 rounded-xl bg-primary text-primary-foreground hover:opacity-90 text-xs font-semibold transition-all shadow-md shadow-primary/10 cursor-pointer"
+            >
+              Save
+            </button>
+          </div>
+        </header>
+
+        {/* Main Layout Area */}
+        <div className="flex-1 flex min-h-0 overflow-hidden relative">
+          {/* Main Canvas Workspace */}
+          <main className="flex-1 min-w-0 h-full relative bg-background">
+            <GraphCanvas />
+          </main>
+
+          {/* Right Inspector Panel */}
+          <InspectorPanel />
+        </div>
+      </div>
+    </ReactFlowProvider>
+  );
 }
 
-export default App
+export default App;
