@@ -1,32 +1,112 @@
-# React + TypeScript + Vite
+# ArcSmith 🛠️📖
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+ArcSmith is a lightweight, local-first, node-based branching narrative editor designed for game writers, narrative designers, and AI agents. It provides a visual canvas to script complex branching dialogues, logical conditions, variable mutations, and scene transitions, with built-in asset previews for concept art and audio.
 
-Currently, two official plugins are available:
+Equipped with an embedded Rust-based background REST API, ArcSmith bridges the gap between human designers and AI generators—enabling external scripts or LLMs (Large Language Models) to query, write, and automate the story graph in real-time.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+---
 
-## React Compiler
+## ✨ Key Features
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **Fluid Visual Canvas:** Create and connect Dialogue, Monologue, Hub, Condition, Variable Set, and Jump nodes with high-contrast layouts.
+- **Local Asset Library:** Bind concept art, character portraits, and audio files directly to conversation blocks for immersive storytelling.
+- **Dynamic AI Orchestration API:** An integrated local HTTP server (port `14230`) exposes the editor state, enabling real-time bidirectional syncing with AI agents.
+- **State-of-the-Art State Management:** Powered by Zustand local store architecture with full Undo/Redo tracking for all canvas manipulations (including those triggered via API).
+- **Responsive Layout:** Curated dark theme, optimized hitboxes for connection handles, fluid grid navigation, and comprehensive keyboard support.
+- **MDN-Style Documentation Portal:** Complete API reference detailing schemas, cascade rules, and action payloads with a built-in LLM integration skill.
 
-## Expanding the Oxlint configuration
+---
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
+## 🏗️ Architecture
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+ArcSmith is built using a modern, fast, and secure desktop architecture:
+
+- **Desktop Shell (Backend):** Tauri v2 (Rust) manages window frames, file system access, and spawns the background multi-threaded TCP server on port `14230`.
+- **Canvas Frontend:** React 19 + TypeScript + Vite.
+- **Graph Renderer:** `@xyflow/react` (React Flow) for low-latency node canvas scaling and connection handling.
+- **State Store:** Zustand with custom undo/redo history middleware.
+- **Styling:** Tailwind CSS + Vanilla CSS variables.
+
+---
+
+## 🚀 Getting Started
+
+### Prerequisites
+
+To run and build ArcSmith locally, you will need:
+- **Node.js** (v18 or higher)
+- **Rust toolchain** (latest stable `cargo` and `rustc`)
+
+### Install Dependencies
+
+```bash
+npm install
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+### Launch Development Server
+
+Run the Vite development server in the Tauri desktop environment:
+
+```bash
+npm run tauri dev
+```
+
+This compiles the Rust backend, launches the local API server, and boots the desktop app frame.
+
+### Web Build Preview
+
+To build and preview the client bundle:
+
+```bash
+npm run build
+```
+
+---
+
+## 🔌 API Reference & AI Integration
+
+ArcSmith launches a loopback HTTP server at `http://127.0.0.1:14230` on startup.
+
+### Core Endpoints
+
+| Endpoint | Method | Description |
+|---|---|---|
+| `/api/project` | `GET` | Fetch the complete project state (nodes, variables, characters, etc.) |
+| `/api/project` | `POST` | Overwrite the entire project state instantly |
+| `/api/:resource` | `GET` | Get maps of `characters`, `environments`, `variables`, `scenes`, `nodes`, or `connections` |
+| `/api/:resource` | `POST` | Create or update a single sub-resource item |
+| `/api/:resource/:id` | `DELETE` | Delete an item by ID (automatically runs reference cascade cleanup) |
+| `/api/actions` | `POST` | Trigger UI commands: `undo`, `redo`, `new_project`, `select_node`, or `set_active_scene` |
+
+### 🤖 LLM Skill (`SKILL.md`)
+
+A pre-formatted system instruction sheet for AI coding assistants is available directly on the docs site or inside the repository at `config/skills/arcsmith-api/SKILL.md`. Copy this file into your agent's system prompt or workspace to give it full autonomy to construct narrative graphs for you.
+
+---
+
+## 📦 Releases & Packaging
+
+To compile and package a production-ready installer (`.msi` / `.exe` for Windows, `.dmg` for macOS, `.deb` for Linux):
+
+```bash
+npm run tauri build
+```
+
+The compiled binaries will be outputted under `src-tauri/target/release/bundle/`.
+
+---
+
+## 🤝 Contributing
+
+Contributions are welcome! Please check out the issues tab, follow code styling rules, and submit a pull request:
+1. Fork the Project.
+2. Create your Feature Branch (`git checkout -b feature/AmazingFeature`).
+3. Commit your Changes (`git commit -m 'Add some AmazingFeature'`).
+4. Push to the Branch (`git push origin feature/AmazingFeature`).
+5. Open a Pull Request.
+
+---
+
+## 📄 License
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
