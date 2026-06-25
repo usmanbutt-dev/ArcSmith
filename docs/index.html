@@ -1,0 +1,1654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ArcSmith API & Product Documentation</title>
+  
+  <!-- Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      /* Colors */
+      --bg-primary: #0b0b0f;
+      --bg-secondary: #111116;
+      --bg-tertiary: #171721;
+      
+      --border-color: #21212e;
+      --border-glow: #313147;
+      
+      --text-primary: #f3f4f6;
+      --text-secondary: #9ca3af;
+      --text-muted: #6b7280;
+      
+      --primary: #6366f1; /* Indigo */
+      --primary-hover: #4f46e5;
+      --primary-glow: rgba(99, 102, 241, 0.15);
+      
+      --cyan: #06b6d4;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      
+      --code-bg: #0e0e13;
+      
+      /* Sizing & Layout */
+      --header-height: 64px;
+      --sidebar-width: 280px;
+      --max-width: 1400px;
+      
+      /* Transitions */
+      --transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Reset & Base Styles */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      line-height: 1.6;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Utilities */
+    .container {
+      width: 100%;
+      max-width: var(--max-width);
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    
+    .badge-get { background: rgba(6, 182, 212, 0.15); color: var(--cyan); border: 1px solid rgba(6, 182, 212, 0.2); }
+    .badge-post { background: rgba(16, 185, 129, 0.15); color: var(--emerald); border: 1px solid rgba(16, 185, 129, 0.2); }
+    .badge-delete { background: rgba(244, 63, 94, 0.15); color: var(--rose); border: 1px solid rgba(244, 63, 94, 0.2); }
+    .badge-options { background: rgba(245, 158, 11, 0.15); color: var(--amber); border: 1px solid rgba(245, 158, 11, 0.2); }
+
+    /* Header */
+    header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: var(--header-height);
+      background: rgba(11, 11, 15, 0.85);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-b: 1px solid var(--border-color);
+      z-index: 100;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .header-content {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      height: 100%;
+    }
+
+    .logo-container {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+    }
+
+    .logo-icon {
+      width: 32px;
+      height: 32px;
+      background: linear-gradient(135deg, var(--primary), var(--cyan));
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      color: white;
+      font-family: 'Outfit', sans-serif;
+    }
+
+    .logo-text {
+      font-family: 'Outfit', sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.02em;
+    }
+
+    .logo-version {
+      font-size: 10px;
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      padding: 1px 6px;
+      border-radius: 12px;
+    }
+
+    .nav-toggle-container {
+      display: flex;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      padding: 4px;
+      border-radius: 30px;
+    }
+
+    .nav-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      padding: 6px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 20px;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .nav-btn.active {
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .header-links a {
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      transition: var(--transition);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .header-links a:hover {
+      color: var(--primary);
+    }
+
+    /* Main Area Container */
+    main {
+      margin-top: var(--header-height);
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* VIEW 1: LANDING PAGE */
+    #landing-view {
+      display: block;
+      padding-bottom: 80px;
+    }
+
+    .hero-section {
+      padding: 100px 0 60px 0;
+      text-align: center;
+      background: radial-gradient(circle at top center, var(--primary-glow), transparent 60%);
+    }
+
+    .hero-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 56px;
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+      background: linear-gradient(135deg, #ffffff 40%, #a5b4fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 20px;
+    }
+
+    .hero-subtitle {
+      font-size: 18px;
+      color: var(--text-secondary);
+      max-width: 650px;
+      margin: 0 auto 32px auto;
+      line-height: 1.6;
+    }
+
+    .hero-actions {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+      border: none;
+      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.4);
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-tertiary);
+      border-color: var(--border-glow);
+    }
+
+    /* Showcase Layout */
+    .showcase-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 40px;
+      margin-top: 60px;
+      align-items: center;
+    }
+
+    .showcase-text h2 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 32px;
+      font-weight: 700;
+      margin-bottom: 16px;
+      letter-spacing: -0.02em;
+    }
+
+    .showcase-text p {
+      color: var(--text-secondary);
+      margin-bottom: 24px;
+      font-size: 15px;
+    }
+
+    .features-list {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .feature-item {
+      display: flex;
+      gap: 12px;
+    }
+
+    .feature-icon {
+      width: 24px;
+      height: 24px;
+      background: rgba(99, 102, 241, 0.1);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--primary);
+      font-weight: bold;
+      shrink-0: 0;
+    }
+
+    .feature-info h4 {
+      font-weight: 600;
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+
+    .feature-info p {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 0;
+    }
+
+    .mock-editor {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      height: 380px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+    }
+
+    .mock-header {
+      background: var(--bg-tertiary);
+      border-bottom: 1px solid var(--border-color);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+    .dot-red { background: var(--rose); }
+    .dot-yellow { background: var(--amber); }
+    .dot-green { background: var(--emerald); }
+
+    .mock-title {
+      margin-left: 8px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-weight: 500;
+      font-family: 'Outfit', sans-serif;
+    }
+
+    .mock-canvas {
+      flex: 1;
+      background: radial-gradient(#202030 1px, transparent 1px);
+      background-size: 16px 16px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+    }
+
+    .mock-node {
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      width: 150px;
+      padding: 10px;
+      font-size: 11px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+      position: relative;
+    }
+
+    .mock-node-header {
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mock-node-content {
+      color: var(--text-secondary);
+      font-size: 10px;
+    }
+
+    .mock-port {
+      width: 8px;
+      height: 8px;
+      background: var(--primary);
+      border-radius: 50%;
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+    }
+    .mock-port-in { left: -4px; }
+    .mock-port-out { right: -4px; }
+
+    /* API Highlight section */
+    .api-preview-section {
+      margin-top: 100px;
+      background: linear-gradient(180deg, var(--bg-secondary) 0%, var(--bg-primary) 100%);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 48px;
+    }
+
+    .api-preview-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 28px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+
+    .api-preview-subtitle {
+      color: var(--text-secondary);
+      font-size: 15px;
+      max-width: 600px;
+      margin: 0 auto 36px auto;
+      text-align: center;
+    }
+
+    .api-columns {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 32px;
+    }
+
+    /* VIEW 2: API DOCUMENTATION */
+    #api-view {
+      display: none;
+      flex: 1;
+      height: calc(100vh - var(--header-height));
+    }
+
+    .docs-layout {
+      display: flex;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Sidebar Navigation */
+    .sidebar {
+      width: var(--sidebar-width);
+      border-right: 1px solid var(--border-color);
+      background: var(--bg-secondary);
+      overflow-y: auto;
+      padding: 24px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      shrink-0: 0;
+    }
+
+    .sidebar-section-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      padding-left: 8px;
+    }
+
+    .sidebar-menu {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .sidebar-link {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 6px;
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .sidebar-link:hover {
+      color: var(--text-primary);
+      background: var(--bg-tertiary);
+    }
+
+    .sidebar-link.active {
+      color: var(--primary);
+      background: rgba(99, 102, 241, 0.1);
+      font-weight: 600;
+    }
+
+    .sidebar-link .endpoint-method {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9px;
+      font-weight: 700;
+      width: 32px;
+      text-align: center;
+    }
+
+    /* Main Docs Content Area */
+    .docs-content-container {
+      flex: 1;
+      overflow-y: auto;
+      background: var(--bg-primary);
+      padding: 40px 60px;
+    }
+
+    .docs-article {
+      max-width: 900px;
+      margin: 0 auto;
+      display: none;
+    }
+
+    .docs-article.active {
+      display: block;
+      animation: fadeIn 0.2s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* MDN-Style Layout Typography & Elements */
+    .doc-h1 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 40px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .doc-lead {
+      font-size: 16px;
+      color: var(--text-secondary);
+      margin-bottom: 32px;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 24px;
+    }
+
+    .doc-h2 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 22px;
+      font-weight: 700;
+      margin: 40px 0 16px 0;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 8px;
+    }
+
+    .doc-h3 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      margin: 24px 0 12px 0;
+    }
+
+    p.doc-text {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-bottom: 16px;
+      line-height: 1.7;
+    }
+
+    /* HTTP Syntax Block */
+    .http-syntax-block {
+      background: var(--code-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 16px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.2);
+    }
+
+    /* Parameter Table */
+    .doc-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 24px;
+      font-size: 13px;
+      text-align: left;
+    }
+
+    .doc-table th, .doc-table td {
+      padding: 12px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .doc-table th {
+      font-weight: 600;
+      color: var(--text-muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      background: var(--bg-secondary);
+    }
+
+    .doc-table td {
+      color: var(--text-secondary);
+    }
+
+    .doc-table code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      background: var(--bg-tertiary);
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: var(--text-primary);
+    }
+
+    .type-indicator {
+      font-weight: 600;
+      font-size: 11px;
+      color: var(--cyan);
+    }
+    
+    .required-badge {
+      color: var(--rose);
+      font-weight: bold;
+      font-size: 11px;
+    }
+
+    /* Alert / Note blocks */
+    .note-block {
+      background: rgba(99, 102, 241, 0.05);
+      border-left: 4px solid var(--primary);
+      padding: 16px;
+      border-radius: 0 8px 8px 0;
+      margin-bottom: 24px;
+      font-size: 13px;
+    }
+    
+    .note-block-title {
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+
+    /* Code Block Tabs & Code Styling */
+    .code-tabs-container {
+      margin-top: 24px;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    }
+
+    .code-tabs-header {
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+    }
+
+    .code-tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      padding: 10px 18px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition);
+      border-right: 1px solid var(--border-color);
+    }
+
+    .code-tab-btn:hover {
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+    }
+
+    .code-tab-btn.active {
+      background: var(--code-bg);
+      color: var(--primary);
+      border-bottom: 2px solid var(--primary);
+    }
+
+    .code-viewport {
+      background: var(--code-bg);
+      padding: 20px;
+      overflow-x: auto;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+    }
+
+    .code-viewport pre {
+      margin: 0;
+    }
+
+    .code-viewport code {
+      color: #cbd5e1;
+    }
+
+    /* Colorized highlighting mockups */
+    .keyword { color: #f43f5e; }
+    .string { color: #10b981; }
+    .number { color: #f59e0b; }
+    .comment { color: var(--text-muted); }
+    .method { color: var(--cyan); }
+  </style>
+</head>
+<body>
+
+  <!-- Sticky Header -->
+  <header>
+    <div class="container header-content">
+      <a href="#" class="logo-container" onclick="showView('landing')">
+        <div class="logo-icon">A</div>
+        <span class="logo-text">ArcSmith</span>
+        <span class="logo-version">v1.0.0</span>
+      </a>
+
+      <div class="nav-toggle-container">
+        <button id="btn-landing" class="nav-btn active" onclick="showView('landing')">Overview</button>
+        <button id="btn-docs" class="nav-btn" onclick="showView('api')">API Reference</button>
+      </div>
+
+      <div class="header-links">
+        <a href="https://github.com/usmanbutt-dev/ArcSmith" target="_blank">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"></path><path d="M9 18c-4.51 2-5-2-7-2"></path></svg>
+          GitHub Repository
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ==================== VIEW 1: LANDING PAGE ==================== -->
+    <section id="landing-view">
+      <div class="hero-section">
+        <div class="container">
+          <h1 class="hero-title">Branching Narrative Engine</h1>
+          <p class="hero-subtitle">
+            ArcSmith is a local, lightweight, node-based storytelling tool designed for game writers, narrative designers, and AI agents.
+          </p>
+          <div class="hero-actions">
+            <button class="btn btn-primary" onclick="showView('api')">Explore Dev API Docs</button>
+            <a href="https://github.com/usmanbutt-dev/ArcSmith" class="btn btn-secondary">Clone Project</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="container">
+        <!-- Interactive Showcase Grid -->
+        <div class="showcase-grid">
+          <div class="showcase-text">
+            <h2>Designed for Fluid Collaboration</h2>
+            <p>
+              Build complex, non-linear dialogues, logic conditions, jumps, and variable mutations inside an editor that feels alive. Enjoy curated theme support, low latency rendering, and full keyboard navigation.
+            </p>
+            
+            <div class="features-list">
+              <div class="feature-item">
+                <div class="feature-icon">✓</div>
+                <div class="feature-info">
+                  <h4>Zustand Local State Architecture</h4>
+                  <p>Fast, reliable in-memory updates with complete Undo/Redo tracking history.</p>
+                </div>
+              </div>
+              <div class="feature-item">
+                <div class="feature-icon">✓</div>
+                <div class="feature-info">
+                  <h4>Integrated Asset & Concept Art Library</h4>
+                  <p>Attach storyboard screenshots and audio cue previews directly inside conversation nodes.</p>
+                </div>
+              </div>
+              <div class="feature-item">
+                <div class="feature-icon">✓</div>
+                <div class="feature-info">
+                  <h4>Built-in REST Server</h4>
+                  <p>A background TCP loop exposes the editor to external tools, scripts, or LLM agents.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Mock Editor graphic -->
+          <div class="mock-editor">
+            <div class="mock-header">
+              <div class="dot dot-red"></div>
+              <div class="dot dot-yellow"></div>
+              <div class="dot dot-green"></div>
+              <span class="mock-title">ArcSmith Canvas — Main Story</span>
+            </div>
+            
+            <div class="mock-canvas">
+              <!-- Dialogue Node -->
+              <div class="mock-node" style="border-left: 3.5px solid var(--primary);">
+                <div class="mock-node-header" style="color: var(--primary);">Dialogue</div>
+                <div class="mock-node-content">
+                  <strong>Alistair:</strong> "Stay back! The arcane energy is unstable here."
+                </div>
+                <div class="mock-port mock-port-in"></div>
+                <div class="mock-port mock-port-out"></div>
+              </div>
+              
+              <!-- Condition Node -->
+              <div class="mock-node" style="border-left: 3.5px solid var(--emerald); width: 130px;">
+                <div class="mock-node-header" style="color: var(--emerald);">Condition</div>
+                <div class="mock-node-content" style="font-family: monospace;">
+                  has_key == true
+                </div>
+                <div class="mock-port mock-port-in"></div>
+                <div class="mock-port mock-port-out" style="top: 35%;"></div>
+                <div class="mock-port mock-port-out" style="top: 65%;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- API Highlight Card -->
+        <div class="api-preview-section">
+          <h3 class="api-preview-title">Automated AI Orchestration API</h3>
+          <p class="api-preview-subtitle">
+            ArcSmith launches an embedded background HTTP server on port <code>14230</code>. Any LLM, compiler script, or external agent can interact, modify, and monitor the project in real time.
+          </p>
+
+          <div class="api-columns">
+            <div style="display: flex; flex-direction: column; gap: 16px;">
+              <h4 style="font-family: 'Outfit', sans-serif;">Complete Editor Synchronization</h4>
+              <p style="font-size: 13px; color: var(--text-secondary);">
+                Unlike basic APIs, ArcSmith supports bidirectional updates. When a client performs a REST call, it updates the UI immediately. These modifications are automatically registered under the user's Undo/Redo history.
+              </p>
+              <ul style="font-size: 13px; color: var(--text-secondary); margin-left: 20px; display: flex; flex-direction: column; gap: 8px;">
+                <li><strong>Safe references cascade:</strong> Deleting a character automatically wipes its references and portrait parameters across all conversation nodes safely.</li>
+                <li><strong>Unified state management:</strong> Get the complete project node graph, variables, and assets in a single, simple payload.</li>
+                <li><strong>CORS support out-of-the-box:</strong> Accessible by local node scripts, python agents, and browser plug-ins.</li>
+              </ul>
+            </div>
+            
+            <div style="background: var(--code-bg); padding: 20px; border-radius: 8px; border: 1px solid var(--border-color); font-family: monospace; font-size: 11px;">
+              <span class="comment"># Fetch the entire graph canvas</span><br>
+              curl http://localhost:14230/api/project<br><br>
+              <span class="comment"># Add a node property or character</span><br>
+              curl -X POST \<br>
+              &nbsp;&nbsp;-H "Content-Type: application/json" \<br>
+              &nbsp;&nbsp;-d '{"name":"Alistair"}' \<br>
+              &nbsp;&nbsp;http://localhost:14230/api/characters
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: API DOCUMENTATION ==================== -->
+    <section id="api-view">
+      <div class="docs-layout">
+        
+        <!-- Left Sidebar navigation (MDN Style) -->
+        <aside class="sidebar">
+          <div>
+            <h3 class="sidebar-section-title">Getting Started</h3>
+            <ul class="sidebar-menu">
+              <li><a class="sidebar-link active" onclick="showArticle('overview')">Overview</a></li>
+              <li><a class="sidebar-link" onclick="showArticle('auth')">Authentication</a></li>
+              <li><a class="sidebar-link" onclick="showArticle('models')">Core Models & Types</a></li>
+            </ul>
+          </div>
+          
+          <div>
+            <h3 class="sidebar-section-title">Narrative Projects</h3>
+            <ul class="sidebar-menu">
+              <li><a class="sidebar-link" onclick="showArticle('get-project')"><span class="badge-get endpoint-method">GET</span> /api/project</a></li>
+              <li><a class="sidebar-link" onclick="showArticle('post-project')"><span class="badge-post endpoint-method">POST</span> /api/project</a></li>
+            </ul>
+          </div>
+
+          <div>
+            <h3 class="sidebar-section-title">Sub-Resources CRUD</h3>
+            <ul class="sidebar-menu">
+              <li><a class="sidebar-link" onclick="showArticle('get-resource')"><span class="badge-get endpoint-method">GET</span> /api/:resource</a></li>
+              <li><a class="sidebar-link" onclick="showArticle('post-resource')"><span class="badge-post endpoint-method">POST</span> /api/:resource</a></li>
+              <li><a class="sidebar-link" onclick="showArticle('delete-resource')"><span class="badge-delete endpoint-method">DEL</span> /api/:res/:id</a></li>
+            </ul>
+          </div>
+
+          <div>
+            <h3 class="sidebar-section-title">Editor Actions</h3>
+            <ul class="sidebar-menu">
+              <li><a class="sidebar-link" onclick="showArticle('post-actions')"><span class="badge-post endpoint-method">POST</span> /api/actions</a></li>
+            </ul>
+          </div>
+        </aside>
+
+        <!-- Right Main documentation frame -->
+        <div class="docs-content-container">
+          
+          <!-- Article: Overview -->
+          <article id="art-overview" class="docs-article active">
+            <h1 class="doc-h1">API Overview</h1>
+            <p class="doc-lead">The ArcSmith REST API provides local network endpoints to query, create, mutate, or trigger actions inside the story editor.</p>
+            
+            <h2 class="doc-h2">Server Address</h2>
+            <p class="doc-text">
+              The API server is hosted locally on the machine running the ArcSmith Tauri application. It binds strictly to the loopback interface:
+            </p>
+            <div class="http-syntax-block">
+              http://127.0.0.1:14230
+            </div>
+            
+            <h2 class="doc-h2">CORS Configuration</h2>
+            <p class="doc-text">
+              The server supports Cross-Origin Resource Sharing (CORS). It responds to preflight requests (<code>OPTIONS</code> method) to allow web browsers, local developer extensions, and custom tools to query the engine.
+            </p>
+            
+            <div class="note-block">
+              <div class="note-block-title">Important Note</div>
+              <p class="doc-text" style="margin-bottom: 0;">
+                The API server runs in a background thread inside the native Rust process. It is active as long as the ArcSmith desktop application window is open and running.
+              </p>
+            </div>
+          </article>
+
+          <!-- Article: Authentication -->
+          <article id="art-auth" class="docs-article">
+            <h1 class="doc-h1">Authentication</h1>
+            <p class="doc-lead">Details on security and authentication scopes for the ArcSmith local server.</p>
+            
+            <h2 class="doc-h2">Zero-Config Local Scopes</h2>
+            <p class="doc-text">
+              Since the API server binds exclusively to the local loopback address (<code>127.0.0.1</code>), all requests remain within your local environment. To keep the developer experience friction-free for script triggers and AI agents, **no tokens, API keys, or authentication headers are required**.
+            </p>
+
+            <h2 class="doc-h2">Security Boundaries</h2>
+            <p class="doc-text">
+              Because the server does not bind to public interface addresses (like <code>0.0.0.0</code>), it is inaccessible from external networks. It is highly recommended to only run the app on secure developer nodes.
+            </p>
+          </article>
+
+          <!-- Article: Core Models -->
+          <article id="art-models" class="docs-article">
+            <h1 class="doc-h1">Core Models & Types</h1>
+            <p class="doc-lead">TypeScript definitions and schemas for the objects managed in ArcSmith.</p>
+            
+            <h2 class="doc-h2">Character Schema</h2>
+            <table class="doc-table">
+              <thead>
+                <tr>
+                  <th>Field</th>
+                  <th>Type</th>
+                  <th>Required</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>id</code></td>
+                  <td><span class="type-indicator">string</span></td>
+                  <td>Yes</td>
+                  <td>Unique character identifier.</td>
+                </tr>
+                <tr>
+                  <td><code>name</code></td>
+                  <td><span class="type-indicator">string</span></td>
+                  <td>Yes</td>
+                  <td>The display name of the character.</td>
+                </tr>
+                <tr>
+                  <td><code>portraits</code></td>
+                  <td><span class="type-indicator">string[]</span></td>
+                  <td>Yes</td>
+                  <td>Filenames or asset paths for character poses/portraits.</td>
+                </tr>
+                <tr>
+                  <td><code>customProperties</code></td>
+                  <td><span class="type-indicator">object</span></td>
+                  <td>No</td>
+                  <td>Key-value map for narrative properties (e.g. <code>{"age": "24", "alignment": "good"}</code>).</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <h2 class="doc-h2">Environment Schema</h2>
+            <table class="doc-table">
+              <thead>
+                <tr>
+                  <th>Field</th>
+                  <th>Type</th>
+                  <th>Required</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>id</code></td>
+                  <td><span class="type-indicator">string</span></td>
+                  <td>Yes</td>
+                  <td>Unique environment identifier.</td>
+                </tr>
+                <tr>
+                  <td><code>name</code></td>
+                  <td><span class="type-indicator">string</span></td>
+                  <td>Yes</td>
+                  <td>Name of the location.</td>
+                </tr>
+                <tr>
+                  <td><code>description</code></td>
+                  <td><span class="type-indicator">string</span></td>
+                  <td>Yes</td>
+                  <td>Description text for reference.</td>
+                </tr>
+                <tr>
+                  <td><code>imagePath</code></td>
+                  <td><span class="type-indicator">string</span></td>
+                  <td>No</td>
+                  <td>Concept art asset path for visual background previews.</td>
+                </tr>
+                <tr>
+                  <td><code>customProperties</code></td>
+                  <td><span class="type-indicator">object</span></td>
+                  <td>No</td>
+                  <td>Metadata key-value properties.</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <h2 class="doc-h2">Variable Schema</h2>
+            <table class="doc-table">
+              <thead>
+                <tr>
+                  <th>Field</th>
+                  <th>Type</th>
+                  <th>Required</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>id</code></td>
+                  <td><span class="type-indicator">string</span></td>
+                  <td>Yes</td>
+                  <td>Unique variable identifier.</td>
+                </tr>
+                <tr>
+                  <td><code>name</code></td>
+                  <td><span class="type-indicator">string</span></td>
+                  <td>Yes</td>
+                  <td>Name referenced in logic checks (e.g., <code>has_key</code>).</td>
+                </tr>
+                <tr>
+                  <td><code>type</code></td>
+                  <td><span class="type-indicator">'bool' | 'int' | 'str'</span></td>
+                  <td>Yes</td>
+                  <td>Data type for matching conditions.</td>
+                </tr>
+                <tr>
+                  <td><code>value</code></td>
+                  <td><span class="type-indicator">boolean | number | string</span></td>
+                  <td>Yes</td>
+                  <td>Initial default value.</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <h2 class="doc-h2">ArcNode Schema</h2>
+            <table class="doc-table">
+              <thead>
+                <tr>
+                  <th>Field</th>
+                  <th>Type</th>
+                  <th>Required</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>id</code></td>
+                  <td><span class="type-indicator">string</span></td>
+                  <td>Yes</td>
+                  <td>Unique identifier.</td>
+                </tr>
+                <tr>
+                  <td><code>type</code></td>
+                  <td><span class="type-indicator">'dialogue' | 'monologue' | 'hub' | 'condition' | 'set' | 'jump'</span></td>
+                  <td>Yes</td>
+                  <td>Narrative node behavior block type.</td>
+                </tr>
+                <tr>
+                  <td><code>x</code></td>
+                  <td><span class="type-indicator">number</span></td>
+                  <td>Yes</td>
+                  <td>X position coordinate on the flow grid.</td>
+                </tr>
+                <tr>
+                  <td><code>y</code></td>
+                  <td><span class="type-indicator">number</span></td>
+                  <td>Yes</td>
+                  <td>Y position coordinate on the flow grid.</td>
+                </tr>
+                <tr>
+                  <td><code>sceneId</code></td>
+                  <td><span class="type-indicator">string</span></td>
+                  <td>Yes</td>
+                  <td>The scene container the node lives in.</td>
+                </tr>
+                <tr>
+                  <td><code>data</code></td>
+                  <td><span class="type-indicator">object</span></td>
+                  <td>Yes</td>
+                  <td>Contains dynamic properties based on the node's type.</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <h3 class="doc-h3">NodeData Fields</h3>
+            <table class="doc-table">
+              <thead>
+                <tr>
+                  <th>Field</th>
+                  <th>Type</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>title</code></td>
+                  <td><span class="type-indicator">string</span></td>
+                  <td>Node display header name.</td>
+                </tr>
+                <tr>
+                  <td><code>text</code></td>
+                  <td><span class="type-indicator">string</span></td>
+                  <td>Dialogue or Monologue narration text content.</td>
+                </tr>
+                <tr>
+                  <td><code>characterId</code></td>
+                  <td><span class="type-indicator">string</span></td>
+                  <td>Character assigned to dialogue.</td>
+                </tr>
+                <tr>
+                  <td><code>portrait</code></td>
+                  <td><span class="type-indicator">string</span></td>
+                  <td>Active character pose filename.</td>
+                </tr>
+                <tr>
+                  <td><code>environmentId</code></td>
+                  <td><span class="type-indicator">string</span></td>
+                  <td>Linked location tag.</td>
+                </tr>
+                <tr>
+                  <td><code>audio</code></td>
+                  <td><span class="type-indicator">string</span></td>
+                  <td>Audio cue asset path.</td>
+                </tr>
+                <tr>
+                  <td><code>variableId</code></td>
+                  <td><span class="type-indicator">string</span></td>
+                  <td>Variable checked or modified (for Condition/Set nodes).</td>
+                </tr>
+                <tr>
+                  <td><code>conditionOperator</code></td>
+                  <td><span class="type-indicator">'==' | '!=' | '>' | '<' | '>=' | '<='</span></td>
+                  <td>Operator comparison used in Condition Node.</td>
+                </tr>
+                <tr>
+                  <td><code>conditionValue</code></td>
+                  <td><span class="type-indicator">any</span></td>
+                  <td>Target comparative condition value.</td>
+                </tr>
+                <tr>
+                  <td><code>setOperator</code></td>
+                  <td><span class="type-indicator">'=' | '+=' | '-=' | 'toggle'</span></td>
+                  <td>Operator used to mutate variable in Set Node.</td>
+                </tr>
+                <tr>
+                  <td><code>setValue</code></td>
+                  <td><span class="type-indicator">any</span></td>
+                  <td>Mutation value.</td>
+                </tr>
+                <tr>
+                  <td><code>targetSceneId</code></td>
+                  <td><span class="type-indicator">string</span></td>
+                  <td>Target Scene reference for Jump Node.</td>
+                </tr>
+                <tr>
+                  <td><code>imageAttachment</code></td>
+                  <td><span class="type-indicator">string</span></td>
+                  <td>Concept art thumbnail path.</td>
+                </tr>
+              </tbody>
+            </table>
+          </article>
+
+          <!-- Article: GET /api/project -->
+          <article id="art-get-project" class="docs-article">
+            <h1 class="doc-h1">Get Project State</h1>
+            <p class="doc-lead">Retrieve the complete project schema containing all node networks, variables, environments, characters, and scenes.</p>
+            
+            <div class="http-syntax-block">
+              <span class="badge badge-get">GET</span>
+              <span>/api/project</span>
+            </div>
+
+            <h2 class="doc-h2">Response Status Codes</h2>
+            <table class="doc-table">
+              <thead>
+                <tr>
+                  <th>Status</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>200 OK</code></td>
+                  <td>Request succeeded. Returns full JSON project tree payload.</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <h2 class="doc-h2">Example Code Codeblocks</h2>
+            <div class="code-tabs-container">
+              <div class="code-tabs-header">
+                <button class="code-tab-btn active" onclick="switchCodeTab(this, 'curl')">cURL</button>
+                <button class="code-tab-btn" onclick="switchCodeTab(this, 'js')">JavaScript (fetch)</button>
+                <button class="code-tab-btn" onclick="switchCodeTab(this, 'ps')">PowerShell</button>
+              </div>
+              <div class="code-viewport">
+                <pre class="code-curl"><code>curl http://localhost:14230/api/project</code></pre>
+                <pre class="code-js" style="display:none;"><code><span class="keyword">const</span> res = <span class="keyword">await</span> <span class="method">fetch</span>(<span class="string">'http://localhost:14230/api/project'</span>);
+<span class="keyword">const</span> project = <span class="keyword">await</span> res.<span class="method">json</span>();
+console.<span class="method">log</span>(project);</code></pre>
+                <pre class="code-ps" style="display:none;"><code>Invoke-RestMethod -Uri http://localhost:14230/api/project</code></pre>
+              </div>
+            </div>
+          </article>
+
+          <!-- Article: POST /api/project -->
+          <article id="art-post-project" class="docs-article">
+            <h1 class="doc-h1">Update Project State</h1>
+            <p class="doc-lead">Override the entire document state instantly and sync updates directly with the running editor client.</p>
+            
+            <div class="http-syntax-block">
+              <span class="badge badge-post">POST</span>
+              <span>/api/project</span>
+            </div>
+
+            <h2 class="doc-h2">Request Body Headers</h2>
+            <p class="doc-text">
+              Must send header: <code>Content-Type: application/json</code>. The body payload must be a complete <code>ProjectData</code> structure matching the core schemas.
+            </p>
+
+            <h2 class="doc-h2">Response Status Codes</h2>
+            <table class="doc-table">
+              <thead>
+                <tr>
+                  <th>Status</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>200 OK</code></td>
+                  <td>Successfully parsed, loaded into Zustand, and committed to layout.</td>
+                </tr>
+                <tr>
+                  <td><code>400 Bad Request</code></td>
+                  <td>Invalid JSON payload structure or malformed document object.</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <h2 class="doc-h2">Example Code Codeblocks</h2>
+            <div class="code-tabs-container">
+              <div class="code-tabs-header">
+                <button class="code-tab-btn active" onclick="switchCodeTab(this, 'curl')">cURL</button>
+                <button class="code-tab-btn" onclick="switchCodeTab(this, 'js')">JavaScript (fetch)</button>
+                <button class="code-tab-btn" onclick="switchCodeTab(this, 'ps')">PowerShell</button>
+              </div>
+              <div class="code-viewport">
+                <pre class="code-curl"><code>curl -X POST \<br>&nbsp;&nbsp;-H "Content-Type: application/json" \<br>&nbsp;&nbsp;-d '{"title":"My Story","description":"","entryNodeId":null,"characters":{},"environments":{},"variables":{},"scenes":{},"nodes":{},"connections":[],"assets":[]}' \<br>&nbsp;&nbsp;http://localhost:14230/api/project</code></pre>
+                <pre class="code-js" style="display:none;"><code><span class="keyword">const</span> payload = {
+  title: <span class="string">"My Story"</span>,
+  description: <span class="string">""</span>,
+  entryNodeId: <span class="keyword">null</span>,
+  characters: {},
+  environments: {},
+  variables: {},
+  scenes: {},
+  nodes: {},
+  connections: [],
+  assets: []
+};
+
+<span class="keyword">const</span> res = <span class="keyword">await</span> <span class="method">fetch</span>(<span class="string">'http://localhost:14230/api/project'</span>, {
+  method: <span class="string">'POST'</span>,
+  headers: { <span class="string">'Content-Type'</span>: <span class="string">'application/json'</span> },
+  body: JSON.<span class="method">stringify</span>(payload)
+});</code></pre>
+                <pre class="code-ps" style="display:none;"><code>Invoke-RestMethod -Uri http://localhost:14230/api/project -Method Post -Body '{"title":"My Story","description":"","entryNodeId":null,"characters":{},"environments":{},"variables":{},"scenes":{},"nodes":{},"connections":[],"assets":[]}' -ContentType "application/json"</code></pre>
+              </div>
+            </div>
+          </article>
+
+          <!-- Article: GET /api/:resource -->
+          <article id="art-get-resource" class="docs-article">
+            <h1 class="doc-h1">Get Resource Map</h1>
+            <p class="doc-lead">Retrieve the complete map or list for a specific sub-resource type.</p>
+            
+            <div class="http-syntax-block">
+              <span class="badge badge-get">GET</span>
+              <span>/api/:resource</span>
+            </div>
+
+            <h2 class="doc-h2">Path Parameters</h2>
+            <table class="doc-table">
+              <thead>
+                <tr>
+                  <th>Parameter</th>
+                  <th>Accepted Values</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>:resource</code></td>
+                  <td><code>characters</code> | <code>environments</code> | <code>variables</code> | <code>scenes</code> | <code>nodes</code> | <code>connections</code></td>
+                  <td>The specific schema registry category to request.</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <h2 class="doc-h2">Example Code Codeblocks</h2>
+            <div class="code-tabs-container">
+              <div class="code-tabs-header">
+                <button class="code-tab-btn active" onclick="switchCodeTab(this, 'curl')">cURL</button>
+                <button class="code-tab-btn" onclick="switchCodeTab(this, 'js')">JavaScript (fetch)</button>
+                <button class="code-tab-btn" onclick="switchCodeTab(this, 'ps')">PowerShell</button>
+              </div>
+              <div class="code-viewport">
+                <pre class="code-curl"><code>curl http://localhost:14230/api/characters</code></pre>
+                <pre class="code-js" style="display:none;"><code><span class="keyword">const</span> res = <span class="keyword">await</span> <span class="method">fetch</span>(<span class="string">'http://localhost:14230/api/characters'</span>);
+<span class="keyword">const</span> characters = <span class="keyword">await</span> res.<span class="method">json</span>();
+console.<span class="method">log</span>(characters);</code></pre>
+                <pre class="code-ps" style="display:none;"><code>Invoke-RestMethod -Uri http://localhost:14230/api/characters</code></pre>
+              </div>
+            </div>
+          </article>
+
+          <!-- Article: POST /api/:resource -->
+          <article id="art-post-resource" class="docs-article">
+            <h1 class="doc-h1">Add / Update Sub-Resource</h1>
+            <p class="doc-lead">Create a new sub-resource element or update an existing element by providing its unique identifier.</p>
+            
+            <div class="http-syntax-block">
+              <span class="badge badge-post">POST</span>
+              <span>/api/:resource</span>
+            </div>
+
+            <h2 class="doc-h2">Path Parameters</h2>
+            <table class="doc-table">
+              <thead>
+                <tr>
+                  <th>Parameter</th>
+                  <th>Accepted Values</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>:resource</code></td>
+                  <td><code>characters</code> | <code>environments</code> | <code>variables</code> | <code>scenes</code> | <code>nodes</code> | <code>connections</code></td>
+                  <td>Target category.</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <h2 class="doc-h2">Request Body rules</h2>
+            <p class="doc-text">
+              The request body payload must represent a single item. If the body includes an <code>id</code> field, the API updates the existing matching resource. If <code>id</code> is omitted, a unique identifier is generated automatically, and the newly created object (including its generated <code>id</code>) is returned in the response.
+            </p>
+
+            <h2 class="doc-h2">Example Code Codeblocks</h2>
+            <div class="code-tabs-container">
+              <div class="code-tabs-header">
+                <button class="code-tab-btn active" onclick="switchCodeTab(this, 'curl')">cURL</button>
+                <button class="code-tab-btn" onclick="switchCodeTab(this, 'js')">JavaScript (fetch)</button>
+                <button class="code-tab-btn" onclick="switchCodeTab(this, 'ps')">PowerShell</button>
+              </div>
+              <div class="code-viewport">
+                <pre class="code-curl"><code>curl -X POST \<br>&nbsp;&nbsp;-H "Content-Type: application/json" \<br>&nbsp;&nbsp;-d '{"name":"Alistair","portraits":["pose1.png"]}' \<br>&nbsp;&nbsp;http://localhost:14230/api/characters</code></pre>
+                <pre class="code-js" style="display:none;"><code><span class="keyword">const</span> characterData = {
+  name: <span class="string">"Alistair"</span>,
+  portraits: [<span class="string">"pose1.png"</span>]
+};
+
+<span class="keyword">const</span> res = <span class="keyword">await</span> <span class="method">fetch</span>(<span class="string">'http://localhost:14230/api/characters'</span>, {
+  method: <span class="string">'POST',</span>
+  headers: { <span class="string">'Content-Type'</span>: <span class="string">'application/json'</span> },
+  body: JSON.<span class="method">stringify</span>(characterData)
+});</code></pre>
+                <pre class="code-ps" style="display:none;"><code>Invoke-RestMethod -Uri http://localhost:14230/api/characters -Method Post -Body '{"name":"Alistair","portraits":["pose1.png"]}' -ContentType "application/json"</code></pre>
+              </div>
+            </div>
+          </article>
+
+          <!-- Article: DELETE /api/:resource/:id -->
+          <article id="art-delete-resource" class="docs-article">
+            <h1 class="doc-h1">Delete Sub-Resource</h1>
+            <p class="doc-lead">Delete a resource by ID and automatically trigger cascading references cleanup to maintain graph integrity.</p>
+            
+            <div class="http-syntax-block">
+              <span class="badge badge-delete">DELETE</span>
+              <span>/api/:resource/:id</span>
+            </div>
+
+            <h2 class="doc-h2">Path Parameters</h2>
+            <table class="doc-table">
+              <thead>
+                <tr>
+                  <th>Parameter</th>
+                  <th>Accepted Values</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>:resource</code></td>
+                  <td><code>characters</code> | <code>environments</code> | <code>variables</code> | <code>scenes</code> | <code>nodes</code> | <code>connections</code></td>
+                  <td>Category category.</td>
+                </tr>
+                <tr>
+                  <td><code>:id</code></td>
+                  <td><span class="type-indicator">string</span></td>
+                  <td>Unique ID of the specific item to delete.</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <h2 class="doc-h2">Automatic Cascading Cleanups</h2>
+            <div class="note-block" style="border-left-color: var(--rose);">
+              <div class="note-block-title">References Integrity Cascade</div>
+              <p class="doc-text" style="margin-bottom: 0;">
+                Deleting a resource automatically triggers reference cleanups inside the project JSON:
+              </p>
+              <ul style="font-size: 13px; color: var(--text-secondary); margin-left: 20px; margin-top: 8px; display: flex; flex-direction: column; gap: 4px;">
+                <li><strong>Characters:</strong> Wipes <code>characterId</code> and <code>portrait</code> references in all dialogue nodes.</li>
+                <li><strong>Environments:</strong> Wipes <code>environmentId</code> references in all dialogue/monologue nodes.</li>
+                <li><strong>Variables:</strong> Wipes <code>variableId</code> references in all condition and set nodes.</li>
+                <li><strong>Nodes:</strong> Removes any connection involving the deleted node. Resets <code>entryNodeId</code> if matched.</li>
+                <li><strong>Scenes:</strong> Wipes all nodes inside the scene and cleans their associated connections.</li>
+              </ul>
+            </div>
+
+            <h2 class="doc-h2">Example Code Codeblocks</h2>
+            <div class="code-tabs-container">
+              <div class="code-tabs-header">
+                <button class="code-tab-btn active" onclick="switchCodeTab(this, 'curl')">cURL</button>
+                <button class="code-tab-btn" onclick="switchCodeTab(this, 'js')">JavaScript (fetch)</button>
+                <button class="code-tab-btn" onclick="switchCodeTab(this, 'ps')">PowerShell</button>
+              </div>
+              <div class="code-viewport">
+                <pre class="code-curl"><code>curl -X DELETE http://localhost:14230/api/characters/18bc7557258d3cec</code></pre>
+                <pre class="code-js" style="display:none;"><code><span class="keyword">const</span> res = <span class="keyword">await</span> <span class="method">fetch</span>(<span class="string">'http://localhost:14230/api/characters/18bc7557258d3cec'</span>, {
+  method: <span class="string">'DELETE'</span>
+});</code></pre>
+                <pre class="code-ps" style="display:none;"><code>Invoke-RestMethod -Uri http://localhost:14230/api/characters/18bc7557258d3cec -Method Delete</code></pre>
+              </div>
+            </div>
+          </article>
+
+          <!-- Article: POST /api/actions -->
+          <article id="art-post-actions" class="docs-article">
+            <h1 class="doc-h1">Execute Editor Actions</h1>
+            <p class="doc-lead">Instruct the running desktop UI editor to execute core actions like undo, redo, scene selection, or node selection.</p>
+            
+            <div class="http-syntax-block">
+              <span class="badge badge-post">POST</span>
+              <span>/api/actions</span>
+            </div>
+
+            <h2 class="doc-h2">Supported Actions and Payload Specs</h2>
+            <p class="doc-text">
+              The request body must be a JSON object with an <code>action</code> field. Below are the supported actions:
+            </p>
+
+            <table class="doc-table">
+              <thead>
+                <tr>
+                  <th>Action</th>
+                  <th>Payload Object</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>undo</code></td>
+                  <td>None</td>
+                  <td>Revert the last editor modification. Matches pressing <code>Ctrl + Z</code>.</td>
+                </tr>
+                <tr>
+                  <td><code>redo</code></td>
+                  <td>None</td>
+                  <td>Re-apply the next editor modification. Matches pressing <code>Ctrl + Y</code>.</td>
+                </tr>
+                <tr>
+                  <td><code>new_project</code></td>
+                  <td>None</td>
+                  <td>Clear the workspace canvas and initialize a blank new project.</td>
+                </tr>
+                <tr>
+                  <td><code>select_node</code></td>
+                  <td><code>{"nodeId": "someNodeId" | null}</code></td>
+                  <td>Highlight and focus a specific node on the canvas. Use <code>null</code> to clear.</td>
+                </tr>
+                <tr>
+                  <td><code>set_active_scene</code></td>
+                  <td><code>{"sceneId": "someSceneId"}</code></td>
+                  <td>Switch the active tab view to another scene container.</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <h2 class="doc-h2">Example Code Codeblocks</h2>
+            <div class="code-tabs-container">
+              <div class="code-tabs-header">
+                <button class="code-tab-btn active" onclick="switchCodeTab(this, 'curl')">cURL</button>
+                <button class="code-tab-btn" onclick="switchCodeTab(this, 'js')">JavaScript (fetch)</button>
+                <button class="code-tab-btn" onclick="switchCodeTab(this, 'ps')">PowerShell</button>
+              </div>
+              <div class="code-viewport">
+                <pre class="code-curl"><code>curl -X POST \<br>&nbsp;&nbsp;-H "Content-Type: application/json" \<br>&nbsp;&nbsp;-d '{"action":"undo"}' \<br>&nbsp;&nbsp;http://localhost:14230/api/actions</code></pre>
+                <pre class="code-js" style="display:none;"><code><span class="keyword">const</span> payload = {
+  action: <span class="string">"select_node"</span>,
+  payload: { nodeId: <span class="string">"18bc7557258d3cec"</span> }
+};
+
+<span class="keyword">const</span> res = <span class="keyword">await</span> <span class="method">fetch</span>(<span class="string">'http://localhost:14230/api/actions'</span>, {
+  method: <span class="string">'POST'</span>,
+  headers: { <span class="string">'Content-Type'</span>: <span class="string">'application/json'</span> },
+  body: JSON.<span class="method">stringify</span>(payload)
+});</code></pre>
+                <pre class="code-ps" style="display:none;"><code>Invoke-RestMethod -Uri http://localhost:14230/api/actions -Method Post -Body '{"action":"undo"}' -ContentType "application/json"</code></pre>
+              </div>
+            </div>
+          </article>
+
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // Navigation routing logic between landing overview and API reference docs
+    function showView(viewName) {
+      const landingView = document.getElementById('landing-view');
+      const apiView = document.getElementById('api-view');
+      
+      const btnLanding = document.getElementById('btn-landing');
+      const btnDocs = document.getElementById('btn-docs');
+
+      if (viewName === 'api') {
+        landingView.style.display = 'none';
+        apiView.style.display = 'flex';
+        btnLanding.classList.remove('active');
+        btnDocs.classList.add('active');
+      } else {
+        landingView.style.display = 'block';
+        apiView.style.display = 'none';
+        btnLanding.classList.add('active');
+        btnDocs.classList.remove('active');
+      }
+    }
+
+    // Sidebar navigation logic inside API reference documentation
+    function showArticle(articleId) {
+      // Deactivate all articles
+      const articles = document.querySelectorAll('.docs-article');
+      articles.forEach(art => art.classList.remove('active'));
+
+      // Activate selected article
+      const activeArt = document.getElementById('art-' + articleId);
+      if (activeArt) {
+        activeArt.classList.add('active');
+      }
+
+      // Update sidebar links
+      const links = document.querySelectorAll('.sidebar-link');
+      links.forEach(link => link.classList.remove('active'));
+      
+      // Find and activate the clicked link
+      const clickedLink = Array.from(links).find(link => {
+        const onClickAttr = link.getAttribute('onclick');
+        return onClickAttr && onClickAttr.includes("'" + articleId + "'");
+      });
+      if (clickedLink) {
+        clickedLink.classList.add('active');
+      }
+
+      // Smooth scroll container to top
+      document.querySelector('.docs-content-container').scrollTop = 0;
+    }
+
+    // Code Tab selectors logic (cURL / JS / PowerShell)
+    function switchCodeTab(button, tabType) {
+      const container = button.closest('.code-tabs-container');
+      
+      // Deactivate all buttons in header
+      const buttons = container.querySelectorAll('.code-tab-btn');
+      buttons.forEach(btn => btn.classList.remove('active'));
+      
+      // Activate target button
+      button.classList.add('active');
+      
+      // Hide all code snippets
+      const curls = container.querySelectorAll('.code-curl');
+      const jss = container.querySelectorAll('.code-js');
+      const pss = container.querySelectorAll('.code-ps');
+      
+      curls.forEach(c => c.style.display = 'none');
+      jss.forEach(j => j.style.display = 'none');
+      pss.forEach(p => p.style.display = 'none');
+      
+      // Show selected code snippet
+      const targetSnippet = container.querySelectorAll('.code-' + tabType);
+      targetSnippet.forEach(s => s.style.display = 'block');
+    }
+  </script>
+</body>
+</html>
