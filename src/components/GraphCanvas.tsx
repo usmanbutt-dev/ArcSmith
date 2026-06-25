@@ -70,6 +70,7 @@ export default function GraphCanvas() {
 
   const onConnect = useCallback((params: Connection) => {
     if (params.source && params.target) {
+      if (params.source === params.target) return; // Prevent self-loop
       store.addConnection(
         params.source,
         params.sourceHandle || 'output',

@@ -38,7 +38,7 @@ export const DialogueNode = ({ data, selected }: NodeProps) => {
     <div className={`w-64 rounded-xl border bg-card text-card-foreground shadow-md transition-all duration-200 overflow-hidden ${
       selected ? 'border-primary shadow-[0_0_12px_rgba(139,92,246,0.3)] ring-2 ring-primary/20' : 'border-border'
     }`}>
-      <Handle type="target" position={Position.Left} className="w-3 h-3 border-2 border-background !bg-node-dialogue" />
+      <Handle type="target" position={Position.Left} className="w-3.5 h-3.5 border-2 border-node-dialogue bg-card" />
       
       <NodeHeader 
         icon={MessageSquare} 
@@ -76,7 +76,7 @@ export const DialogueNode = ({ data, selected }: NodeProps) => {
         )}
       </div>
 
-      <Handle type="source" position={Position.Right} id="output" className="w-3 h-3 border-2 border-background !bg-node-dialogue" />
+      <Handle type="source" position={Position.Right} id="output" className="w-3.5 h-3.5 border-2 border-node-dialogue bg-card" />
     </div>
   );
 };
@@ -88,7 +88,7 @@ export const MonologueNode = ({ data, selected }: NodeProps) => {
     <div className={`w-60 rounded-xl border bg-card text-card-foreground shadow-md transition-all duration-200 overflow-hidden ${
       selected ? 'border-primary shadow-[0_0_12px_rgba(99,102,241,0.3)] ring-2 ring-primary/20' : 'border-border'
     }`}>
-      <Handle type="target" position={Position.Left} className="w-3 h-3 border-2 border-background !bg-node-monologue" />
+      <Handle type="target" position={Position.Left} className="w-3.5 h-3.5 border-2 border-node-monologue bg-card" />
       
       <NodeHeader 
         icon={AlignLeft} 
@@ -113,7 +113,7 @@ export const MonologueNode = ({ data, selected }: NodeProps) => {
         )}
       </div>
 
-      <Handle type="source" position={Position.Right} id="output" className="w-3 h-3 border-2 border-background !bg-node-monologue" />
+      <Handle type="source" position={Position.Right} id="output" className="w-3.5 h-3.5 border-2 border-node-monologue bg-card" />
     </div>
   );
 };
@@ -124,9 +124,9 @@ export const HubNode = ({ selected }: NodeProps) => {
     <div className={`w-14 h-14 rounded-full border bg-card text-card-foreground shadow-md flex items-center justify-center transition-all duration-200 ${
       selected ? 'border-primary shadow-[0_0_10px_rgba(59,130,246,0.4)] ring-2 ring-primary/20' : 'border-border'
     }`}>
-      <Handle type="target" position={Position.Left} className="w-3. h-3. border-2 border-background !bg-node-hub" />
+      <Handle type="target" position={Position.Left} className="w-3.5 h-3.5 border-2 border-node-hub bg-card" />
       <GitCommit className="w-5 h-5 text-node-hub" />
-      <Handle type="source" position={Position.Right} id="output" className="w-3 h-3 border-2 border-background !bg-node-hub" />
+      <Handle type="source" position={Position.Right} id="output" className="w-3.5 h-3.5 border-2 border-node-hub bg-card" />
     </div>
   );
 };
@@ -141,7 +141,7 @@ export const ConditionNode = ({ data, selected }: NodeProps) => {
     <div className={`w-56 rounded-xl border bg-card text-card-foreground shadow-md transition-all duration-200 overflow-hidden ${
       selected ? 'border-primary shadow-[0_0_12px_rgba(16,185,129,0.3)] ring-2 ring-primary/20' : 'border-border'
     }`}>
-      <Handle type="target" position={Position.Left} className="w-3 h-3 border-2 border-background !bg-node-condition" />
+      <Handle type="target" position={Position.Left} className="w-3.5 h-3.5 border-2 border-node-condition bg-card" />
       
       <NodeHeader 
         icon={Split} 
@@ -170,14 +170,14 @@ export const ConditionNode = ({ data, selected }: NodeProps) => {
           position={Position.Right} 
           id="true" 
           style={{ top: '35%' }}
-          className="w-3 h-3 border-2 border-background !bg-node-condition" 
+          className="w-3.5 h-3.5 border-2 border-node-condition bg-card" 
         />
         <Handle 
           type="source" 
           position={Position.Right} 
           id="false" 
           style={{ top: '65%' }}
-          className="w-3 h-3 border-2 border-background !bg-node-set" 
+          className="w-3.5 h-3.5 border-2 border-node-set bg-card" 
         />
       </div>
     </div>
@@ -194,7 +194,7 @@ export const SetNode = ({ data, selected }: NodeProps) => {
     <div className={`w-52 rounded-xl border bg-card text-card-foreground shadow-md transition-all duration-200 overflow-hidden ${
       selected ? 'border-primary shadow-[0_0_12px_rgba(249,115,22,0.3)] ring-2 ring-primary/20' : 'border-border'
     }`}>
-      <Handle type="target" position={Position.Left} className="w-3 h-3 border-2 border-background !bg-node-set" />
+      <Handle type="target" position={Position.Left} className="w-3.5 h-3.5 border-2 border-node-set bg-card" />
       
       <NodeHeader 
         icon={Edit3} 
@@ -213,7 +213,7 @@ export const SetNode = ({ data, selected }: NodeProps) => {
         )}
       </div>
 
-      <Handle type="source" position={Position.Right} id="output" className="w-3 h-3 border-2 border-background !bg-node-set" />
+      <Handle type="source" position={Position.Right} id="output" className="w-3.5 h-3.5 border-2 border-node-set bg-card" />
     </div>
   );
 };
@@ -228,7 +228,7 @@ export const JumpNode = ({ data, selected }: NodeProps) => {
     <div className={`w-48 rounded-xl border bg-card text-card-foreground shadow-md transition-all duration-200 overflow-hidden ${
       selected ? 'border-primary shadow-[0_0_12px_rgba(236,72,153,0.3)] ring-2 ring-primary/20' : 'border-border'
     }`}>
-      <Handle type="target" position={Position.Left} className="w-3 h-3 border-2 border-background !bg-node-jump" />
+      <Handle type="target" position={Position.Left} className="w-3.5 h-3.5 border-2 border-node-jump bg-card" />
       
       <NodeHeader 
         icon={ArrowRight} 

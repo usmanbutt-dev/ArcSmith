@@ -99,6 +99,16 @@ html, body, #root {
   transition: background-color 0.2s ease;
 }
 
+.react-flow__handle {
+  transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.react-flow__handle:hover {
+  transform: translate(-50%, -50%) scale(1.35) !important;
+  cursor: crosshair;
+  box-shadow: 0 0 6px var(--color-primary);
+}
+
 .react-flow__minimap {
   background-color: hsl(var(--card)) !important;
   border: 1px solid hsl(var(--border)) !important;

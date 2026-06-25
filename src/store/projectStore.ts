@@ -219,8 +219,38 @@ export const useProjectStore = create<ProjectState>((set, get) => {
 
       const variables = { ...get().project.variables };
       if (variables[id]) {
+        const typeChanged = variables[id].type !== type;
         variables[id] = { id, name: name.trim(), type, value };
-        commit({ ...get().project, variables });
+        
+        // Reset node condition checks and mutations if variable type changed
+        const nodes = { ...get().project.nodes };
+        if (typeChanged) {
+          Object.keys(nodes).forEach((nodeId) => {
+            if (nodes[nodeId].data.variableId === id) {
+              if (nodes[nodeId].type === 'condition') {
+                nodes[nodeId] = {
+                  ...nodes[nodeId],
+                  data: {
+                    ...nodes[nodeId].data,
+                    conditionOperator: '==',
+                    conditionValue: type === 'bool' ? true : type === 'int' ? 0 : ''
+                  }
+                };
+              } else if (nodes[nodeId].type === 'set') {
+                nodes[nodeId] = {
+                  ...nodes[nodeId],
+                  data: {
+                    ...nodes[nodeId].data,
+                    setOperator: '=',
+                    setValue: type === 'bool' ? true : type === 'int' ? 0 : ''
+                  }
+                };
+              }
+            }
+          });
+        }
+
+        commit({ ...get().project, variables, nodes });
         return true;
       }
       return false;
