@@ -10,11 +10,11 @@ import {
 import type { Connection, Edge } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 
-import { useProjectStore } from '../store/projectStore';
-import { DialogueNode, MonologueNode, HubNode, ConditionNode, SetNode, JumpNode } from './CustomNodes';
-import type { NodeType } from '../types/project';
+import { useProjectStore } from '../store/projectStore.ts';
+import { DialogueNode, MonologueNode, HubNode, ConditionNode, SetNode, JumpNode } from './CustomNodes.tsx';
+import type { NodeType } from '../types/project.ts';
 import { Plus, Save, FolderOpen, RefreshCw } from 'lucide-react';
-import { saveProject, loadProject } from '../utils/fileSystem';
+import { saveProject, loadProject } from '../utils/fileSystem.ts';
 
 const nodeTypes = {
   dialogue: DialogueNode,
@@ -143,7 +143,7 @@ export default function GraphCanvas() {
         <MiniMap zoomable pannable />
         
         {/* Floating Quick Action Panel */}
-        <Panel position="top-left" className="flex items-center gap-2 bg-card/85 backdrop-blur-md px-3 py-2 rounded-xl border border-border shadow-lg transition-colors">
+        <Panel position="top-left" className="flex items-center gap-2 bg-card/95 backdrop-blur-md px-3 py-2 rounded-xl border border-border shadow-xl transition-colors">
           <button 
             onClick={handleLoad} 
             title="Open Project"
@@ -169,7 +169,7 @@ export default function GraphCanvas() {
           </button>
         </Panel>
 
-        <Panel position="top-right" className="flex items-center gap-2 bg-card/85 backdrop-blur-md px-4 py-2 rounded-xl border border-border shadow-lg">
+        <Panel position="top-right" className="flex items-center gap-2 bg-card/95 backdrop-blur-md px-4 py-2 rounded-xl border border-border shadow-xl">
           <span className="text-xs text-muted-foreground">Scene: </span>
           <span className="text-xs font-semibold text-foreground">
             {store.project.scenes[store.activeSceneId]?.name || "Default"}

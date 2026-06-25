@@ -2,9 +2,9 @@
 
 @layer base {
   :root {
-    --background: 210 40% 98%;      /* Slate-50 */
+    --background: 220 15% 94%;      /* Slate-100/slate-50 blend: solid light-gray canvas background */
     --foreground: 222.2 84% 4.9%;
-    --card: 0 0% 100%;
+    --card: 0 0% 100%;              /* Pure white card/panel backgrounds */
     --card-foreground: 222.2 84% 4.9%;
     --popover: 0 0% 100%;
     --popover-foreground: 222.2 84% 4.9%;
@@ -12,12 +12,12 @@
     --primary-foreground: 210 40% 98%;
     --secondary: 210 40% 96.1%;
     --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96.1%;
+    --muted: 220 14% 90%;            /* Slate-200 for solid panel dividers and tabs */
     --muted-foreground: 215.4 16.3% 46.9%;
     --accent: 262.1 83.3% 95%;
     --accent-foreground: 262.1 83.3% 40%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
+    --border: 220 13% 80%;          /* Darker, high-contrast border (slate-300-like) for clear bounds */
+    --input: 220 13% 80%;
     --ring: 262.1 83.3% 57.8%;
     --radius: 0.75rem;
 
@@ -31,22 +31,22 @@
   }
 
   .dark {
-    --background: 240 10% 3.9%;      /* Obsidian/Zinc-950 */
+    --background: 240 10% 3.9%;     /* Zinc-950 deep canvas background */
     --foreground: 0 0% 98%;
-    --card: 240 10% 5.9%;            /* Zinc-900 */
+    --card: 240 6% 9%;              /* Zinc-900 dark panel background */
     --card-foreground: 0 0% 98%;
-    --popover: 240 10% 5.9%;
+    --popover: 240 6% 9%;
     --popover-foreground: 0 0% 98%;
     --primary: 263.4 70% 60.8%;       /* Violet-500 */
     --primary-foreground: 210 40% 98%;
-    --secondary: 240 3.7% 15.9%;
+    --secondary: 240 5% 15%;
     --secondary-foreground: 0 0% 98%;
-    --muted: 240 3.7% 15.9%;
+    --muted: 240 5% 15%;              /* Zinc-800 */
     --muted-foreground: 240 5% 64.9%;
     --accent: 263.4 70% 20%;
     --accent-foreground: 263.4 70% 80%;
-    --border: 240 3.7% 15.9%;         /* Zinc-800 */
-    --input: 240 3.7% 15.9%;
+    --border: 240 5% 26%;           /* High-contrast border (zinc-700) for dark mode panels */
+    --input: 240 5% 26%;
     --ring: 263.4 70% 50.4%;
 
     /* Node types (Dark mode) */

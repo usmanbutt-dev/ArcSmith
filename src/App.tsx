@@ -29,7 +29,7 @@ function App() {
       <div className="w-full h-full flex flex-col bg-background text-foreground transition-colors duration-200">
         
         {/* Top Navbar */}
-        <header className="h-14 border-b border-border bg-card/60 backdrop-blur-md flex items-center justify-between px-4 shrink-0 z-10">
+        <header className="h-14 border-b border-border bg-card flex items-center justify-between px-4 shrink-0 z-10 shadow-[0_2px_8px_rgba(0,0,0,0.05)] dark:shadow-[0_2px_8px_rgba(0,0,0,0.3)]">
           <div className="flex items-center gap-2">
             <div className="bg-primary/10 p-1.5 rounded-xl border border-primary/20 text-primary flex items-center justify-center">
               <Sparkles className="w-5 h-5" />
@@ -51,7 +51,7 @@ function App() {
             {/* Theme Toggle */}
             <button
               onClick={toggleTheme}
-              className="p-2 rounded-xl border border-border bg-card/40 hover:bg-secondary text-foreground transition-all duration-150 cursor-pointer"
+              className="p-2 rounded-xl border border-border bg-card hover:bg-secondary text-foreground transition-all duration-150 cursor-pointer shadow-sm"
               title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
             >
               {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
@@ -62,13 +62,13 @@ function App() {
             {/* Project Buttons */}
             <button
               onClick={handleNewProject}
-              className="px-3 py-1.5 rounded-xl border border-border bg-card/40 hover:bg-secondary text-xs font-semibold text-foreground transition-all cursor-pointer"
+              className="px-3 py-1.5 rounded-xl border border-border bg-card hover:bg-secondary text-xs font-semibold text-foreground transition-all cursor-pointer shadow-sm"
             >
               New
             </button>
             <button
               onClick={handleLoad}
-              className="px-3 py-1.5 rounded-xl border border-border bg-card/40 hover:bg-secondary text-xs font-semibold text-foreground transition-all cursor-pointer"
+              className="px-3 py-1.5 rounded-xl border border-border bg-card hover:bg-secondary text-xs font-semibold text-foreground transition-all cursor-pointer shadow-sm"
             >
               Open
             </button>

@@ -2,9 +2,9 @@ import React from 'react';
 import { Handle, Position } from '@xyflow/react';
 import type { NodeProps } from '@xyflow/react';
 import { MessageSquare, AlignLeft, GitCommit, Split, Edit3, ArrowRight, Image as ImageIcon } from 'lucide-react';
-import { useProjectStore } from '../store/projectStore';
-import { getAssetUrl } from '../utils/assetHelper';
-import type { NodeData } from '../types/project';
+import { useProjectStore } from '../store/projectStore.ts';
+import { getAssetUrl } from '../utils/assetHelper.ts';
+import type { NodeData } from '../types/project.ts';
 
 // Helper component for node headers
 const NodeHeader = ({ 

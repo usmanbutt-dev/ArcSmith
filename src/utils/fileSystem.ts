@@ -1,5 +1,5 @@
-import { useProjectStore } from '../store/projectStore';
-import type { ProjectData } from '../types/project';
+import { useProjectStore } from '../store/projectStore.ts';
+import type { ProjectData } from '../types/project.ts';
 
 // Check if we are running in Tauri environment
 const isTauri = () => {

@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { useProjectStore } from '../store/projectStore';
+import { useProjectStore } from '../store/projectStore.ts';
 import type { 
   VariableType
-} from '../types/project';
+} from '../types/project.ts';
 import { 
   Settings, 
   Users, 
@@ -17,8 +17,8 @@ import {
   X,
   Edit2
 } from 'lucide-react';
-import { importAsset } from '../utils/fileSystem';
-import { getAssetUrl } from '../utils/assetHelper';
+import { importAsset } from '../utils/fileSystem.ts';
+import { getAssetUrl } from '../utils/assetHelper.ts';
 
 type TabType = 'active-node' | 'scenes' | 'characters' | 'variables' | 'assets';
 
@@ -155,9 +155,9 @@ export default function InspectorPanel() {
     : null;
 
   return (
-    <div className="w-80 border-l border-border bg-card text-card-foreground flex flex-col h-full select-none">
+    <div className="w-80 border-l border-border bg-card text-card-foreground flex flex-col h-full select-none shadow-[-4px_0_20px_rgba(0,0,0,0.03)] dark:shadow-none">
       {/* Tabs Headers */}
-      <div className="flex border-b border-border bg-muted/20">
+      <div className="flex border-b border-border bg-muted/65">
         {(
           [
             { id: 'active-node', icon: Settings, label: 'Properties' },

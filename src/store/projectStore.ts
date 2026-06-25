@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { ProjectData, Character, Variable, Scene, ArcNode, ArcConnection, NodeType, NodeData, VariableType } from '../types/project';
+import type { ProjectData, Character, Variable, Scene, ArcNode, ArcConnection, NodeType, NodeData, VariableType } from '../types/project.ts';
 
 interface ProjectState {
   // Store Data
