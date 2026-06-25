@@ -115,29 +115,25 @@
     .logo-container {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 8px;
       text-decoration: none;
-    }
-
-    .logo-icon {
-      width: 32px;
-      height: 32px;
-      background: linear-gradient(135deg, var(--primary), var(--cyan));
-      border-radius: 8px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 800;
-      color: white;
-      font-family: 'Outfit', sans-serif;
     }
 
     .logo-text {
       font-family: 'Outfit', sans-serif;
-      font-size: 20px;
-      font-weight: 700;
-      color: var(--text-primary);
-      letter-spacing: -0.02em;
+      font-size: 22px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #ffffff 40%, var(--primary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: -0.03em;
+      transition: var(--transition);
+    }
+
+    .logo-container:hover .logo-text {
+      background: linear-gradient(135deg, var(--primary), var(--cyan));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
     }
 
     .logo-version {
@@ -414,9 +410,22 @@
       position: absolute;
       top: 50%;
       transform: translateY(-50%);
+      z-index: 2;
     }
     .mock-port-in { left: -4px; }
     .mock-port-out { right: -4px; }
+
+    .mock-connection {
+      position: absolute;
+      left: 100%;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 20px;
+      height: 3px;
+      background: linear-gradient(90deg, var(--primary), var(--emerald));
+      z-index: 10;
+      pointer-events: none;
+    }
 
     /* API Highlight section */
     .api-preview-section {
@@ -769,7 +778,6 @@
   <header>
     <div class="container header-content">
       <a href="#" class="logo-container" onclick="showView('landing')">
-        <div class="logo-icon">A</div>
         <span class="logo-text">ArcSmith</span>
         <span class="logo-version">v1.0.0</span>
       </a>
@@ -849,24 +857,28 @@
             
             <div class="mock-canvas">
               <!-- Dialogue Node -->
-              <div class="mock-node" style="border-left: 3.5px solid var(--primary);">
+              <div class="mock-node" style="width: 320px;">
                 <div class="mock-node-header" style="color: var(--primary);">Dialogue</div>
-                <div class="mock-node-content">
-                  <strong>Alistair:</strong> "Stay back! The arcane energy is unstable here."
+                <div class="mock-node-content" style="display: flex; gap: 12px; align-items: flex-start;">
+                  <img src="assets/alistair.png" alt="Alistair" style="width: 112px; height: 112px; border-radius: 8px; border: 1px solid var(--border-color); object-fit: cover; flex-shrink: 0;" />
+                  <div>
+                    <strong>Alistair:</strong> "Stay back! The arcane energy is unstable here."
+                  </div>
                 </div>
                 <div class="mock-port mock-port-in"></div>
                 <div class="mock-port mock-port-out"></div>
+                <div class="mock-connection"></div>
               </div>
               
               <!-- Condition Node -->
-              <div class="mock-node" style="border-left: 3.5px solid var(--emerald); width: 130px;">
+              <div class="mock-node" style="width: 130px;">
                 <div class="mock-node-header" style="color: var(--emerald);">Condition</div>
                 <div class="mock-node-content" style="font-family: monospace;">
                   has_key == true
                 </div>
-                <div class="mock-port mock-port-in"></div>
-                <div class="mock-port mock-port-out" style="top: 35%;"></div>
-                <div class="mock-port mock-port-out" style="top: 65%;"></div>
+                <div class="mock-port mock-port-in" style="background: var(--emerald);"></div>
+                <div class="mock-port mock-port-out" style="top: 35%; background: var(--emerald);"></div>
+                <div class="mock-port mock-port-out" style="top: 65%; background: var(--emerald);"></div>
               </div>
             </div>
           </div>
@@ -918,6 +930,7 @@
               <li><a class="sidebar-link active" onclick="showArticle('overview')">Overview</a></li>
               <li><a class="sidebar-link" onclick="showArticle('auth')">Authentication</a></li>
               <li><a class="sidebar-link" onclick="showArticle('models')">Core Models & Types</a></li>
+              <li><a class="sidebar-link" onclick="showArticle('llm-skill')">LLM Integration Skill</a></li>
             </ul>
           </div>
           
@@ -1243,6 +1256,72 @@
                 </tr>
               </tbody>
             </table>
+          </article>
+
+          <!-- Article: LLM Integration Skill -->
+          <article id="art-llm-skill" class="docs-article">
+            <h1 class="doc-h1">LLM Integration Skill</h1>
+            <p class="doc-lead">A pre-formatted developer skill definition (SKILL.md) to integrate ArcSmith with agentic coding environments like Claude, Gemini, or custom LLM prompts.</p>
+            
+            <h2 class="doc-h2">Using the Skill</h2>
+            <p class="doc-text">
+              Save the following block as <code>SKILL.md</code> inside your AI assistant's skills library or include it directly in your custom agent instructions. It provides the structured schemas, cascading paradigms, and endpoint definitions optimized for agentic runtime execution.
+            </p>
+
+            <h2 class="doc-h2">SKILL.md Source</h2>
+            <div class="code-tabs-container">
+              <div class="code-tabs-header">
+                <button class="code-tab-btn active">SKILL.md (Markdown)</button>
+              </div>
+              <div class="code-viewport">
+                <pre style="white-space: pre-wrap; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #cbd5e1; max-height: 480px; overflow-y: auto;"><code>&lt;!-- YAML Frontmatter --&gt;
+---
+name: arcsmith-api
+description: Automate, sync, and manipulate narrative graph structures and cast assets in the running ArcSmith editor via its background REST API. Trigger this skill whenever you need to fetch project states, programmatically update the canvas, manage sub-resources (characters, variables, environments, scenes, nodes, connections), or execute active editor actions (undo, redo, focus nodes, switch scenes).
+---
+
+# ArcSmith Editor API Integration Skill
+
+Use this skill to interface with the local REST API server exposed by the running ArcSmith desktop Tauri application.
+
+## 1. Server Metadata & Setup
+- **Base URL:** http://127.0.0.1:14230
+- **Authentication:** Zero-configuration (no keys or tokens needed, binds strictly to loopback).
+
+## 2. API Endpoints
+
+### Narrative Project States
+- **GET /api/project**
+  - Fetch the full JSON project state (scenes, nodes, connections, variables, characters, etc.).
+- **POST /api/project**
+  - Overwrite the entire project state instantly. UI syncs in real-time.
+
+### Sub-Resources CRUD (:resource is one of characters | environments | variables | scenes | nodes | connections)
+- **GET /api/:resource**
+  - Fetch all registered items under the target resource category.
+- **POST /api/:resource**
+  - Create or update a resource item. Generates a unique ID if 'id' is omitted.
+- **DELETE /api/:resource/:id**
+  - Remove item by ID. Deletions trigger automatic cascading cleanups (e.g. deleting characters clears characterId references on nodes).
+
+### Editor Action Commands
+- **POST /api/actions**
+  - Trigger native editor operations in the UI:
+    - {"action": "undo"} -> Revert last change (Ctrl+Z)
+    - {"action": "redo"} -> Re-apply last change (Ctrl+Y)
+    - {"action": "new_project"} -> Reset to clean canvas
+    - {"action": "select_node", "payload": {"nodeId": "id" | null}} -> Highlight node
+    - {"action": "set_active_scene", "payload": {"sceneId": "id"}} -> Switch scene tab
+
+## 3. Data Schemas (Sub-Resources)
+- **Character:** {"id": string, "name": string, "portraits": string[], "customProperties"?: object}
+- **Environment:** {"id": string, "name": string, "description": string, "imagePath"?: string, "customProperties"?: object}
+- **Variable:** {"id": string, "name": string, "type": "bool"|"int"|"str", "value": any}
+- **ArcNode:** {"id": string, "type": string, "x": number, "y": number, "sceneId": string, "data": object}
+- **ArcConnection:** {"id": string, "fromNode": string, "fromSlot": string, "toNode": string, "toSlot": string}
+</code></pre>
+              </div>
+            </div>
           </article>
 
           <!-- Article: GET /api/project -->

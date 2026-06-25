@@ -101,6 +101,20 @@ html, body, #root {
 
 .react-flow__handle {
   transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.15s ease, box-shadow 0.15s ease;
+  position: relative;
+}
+
+.react-flow__handle::after {
+  content: '';
+  position: absolute;
+  top: -12px;
+  left: -12px;
+  right: -12px;
+  bottom: -12px;
+  background: transparent;
+  border-radius: 50%;
+  pointer-events: all;
+  z-index: 10;
 }
 
 .react-flow__handle:hover {

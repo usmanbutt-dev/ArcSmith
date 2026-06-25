@@ -35,28 +35,28 @@ export const DialogueNode = ({ data, selected }: NodeProps) => {
   const imageUrl = getAssetUrl(nodeData.portrait || (character?.portraits && character.portraits[0]));
 
   return (
-    <div className={`w-64 rounded-xl border bg-card text-card-foreground shadow-md transition-all duration-200 overflow-hidden ${
+    <div className={`w-80 rounded-xl border bg-card text-card-foreground shadow-md transition-all duration-200 overflow-hidden ${
       selected ? 'border-primary shadow-[0_0_12px_rgba(139,92,246,0.3)] ring-2 ring-primary/20' : 'border-border'
     }`}>
-      <Handle type="target" position={Position.Left} className="w-3.5 h-3.5 border-2 border-node-dialogue bg-card" />
+      <Handle type="target" position={Position.Left} className="w-3.5 h-3.5 border-2 border-node-dialogue bg-node-dialogue" />
       
       <NodeHeader 
         icon={MessageSquare} 
         title="Dialogue" 
         subtitle={character?.name || "No Character"} 
-        colorClass="text-node-dialogue border-l-4 border-l-node-dialogue" 
+        colorClass="text-node-dialogue" 
       />
-
+ 
       <div className="p-3 space-y-2">
-        <div className="flex gap-2">
+        <div className="flex gap-3">
           {imageUrl && (
             <img 
               src={imageUrl} 
               alt="Portrait" 
-              className="w-10 h-10 rounded-lg object-cover border border-border bg-muted shrink-0" 
+              className="w-28 h-28 rounded-xl object-cover border border-border bg-muted shrink-0" 
             />
           )}
-          <p className="text-xs text-muted-foreground line-clamp-3 leading-relaxed">
+          <p className="text-xs text-muted-foreground line-clamp-6 leading-relaxed">
             {nodeData.text || <em className="italic opacity-50">Empty dialogue text...</em>}
           </p>
         </div>
@@ -86,7 +86,7 @@ export const DialogueNode = ({ data, selected }: NodeProps) => {
         )}
       </div>
 
-      <Handle type="source" position={Position.Right} id="output" className="w-3.5 h-3.5 border-2 border-node-dialogue bg-card" />
+      <Handle type="source" position={Position.Right} id="output" className="w-3.5 h-3.5 border-2 border-node-dialogue bg-node-dialogue" />
     </div>
   );
 };
@@ -99,13 +99,13 @@ export const MonologueNode = ({ data, selected }: NodeProps) => {
     <div className={`w-60 rounded-xl border bg-card text-card-foreground shadow-md transition-all duration-200 overflow-hidden ${
       selected ? 'border-primary shadow-[0_0_12px_rgba(99,102,241,0.3)] ring-2 ring-primary/20' : 'border-border'
     }`}>
-      <Handle type="target" position={Position.Left} className="w-3.5 h-3.5 border-2 border-node-monologue bg-card" />
+      <Handle type="target" position={Position.Left} className="w-3.5 h-3.5 border-2 border-node-monologue bg-node-monologue" />
       
       <NodeHeader 
         icon={AlignLeft} 
         title="Monologue" 
         subtitle="Narration Block" 
-        colorClass="text-node-monologue border-l-4 border-l-node-monologue" 
+        colorClass="text-node-monologue" 
       />
 
       <div className="p-3 space-y-2">
@@ -134,7 +134,7 @@ export const MonologueNode = ({ data, selected }: NodeProps) => {
         )}
       </div>
 
-      <Handle type="source" position={Position.Right} id="output" className="w-3.5 h-3.5 border-2 border-node-monologue bg-card" />
+      <Handle type="source" position={Position.Right} id="output" className="w-3.5 h-3.5 border-2 border-node-monologue bg-node-monologue" />
     </div>
   );
 };
@@ -145,9 +145,9 @@ export const HubNode = ({ selected }: NodeProps) => {
     <div className={`w-14 h-14 rounded-full border bg-card text-card-foreground shadow-md flex items-center justify-center transition-all duration-200 ${
       selected ? 'border-primary shadow-[0_0_10px_rgba(59,130,246,0.4)] ring-2 ring-primary/20' : 'border-border'
     }`}>
-      <Handle type="target" position={Position.Left} className="w-3.5 h-3.5 border-2 border-node-hub bg-card" />
+      <Handle type="target" position={Position.Left} className="w-3.5 h-3.5 border-2 border-node-hub bg-node-hub" />
       <GitCommit className="w-5 h-5 text-node-hub" />
-      <Handle type="source" position={Position.Right} id="output" className="w-3.5 h-3.5 border-2 border-node-hub bg-card" />
+      <Handle type="source" position={Position.Right} id="output" className="w-3.5 h-3.5 border-2 border-node-hub bg-node-hub" />
     </div>
   );
 };
@@ -162,13 +162,13 @@ export const ConditionNode = ({ data, selected }: NodeProps) => {
     <div className={`w-56 rounded-xl border bg-card text-card-foreground shadow-md transition-all duration-200 overflow-hidden ${
       selected ? 'border-primary shadow-[0_0_12px_rgba(16,185,129,0.3)] ring-2 ring-primary/20' : 'border-border'
     }`}>
-      <Handle type="target" position={Position.Left} className="w-3.5 h-3.5 border-2 border-node-condition bg-card" />
+      <Handle type="target" position={Position.Left} className="w-3.5 h-3.5 border-2 border-node-condition bg-node-condition" />
       
       <NodeHeader 
         icon={Split} 
         title="Condition" 
         subtitle="Logic Gate" 
-        colorClass="text-node-condition border-l-4 border-l-node-condition" 
+        colorClass="text-node-condition" 
       />
 
       <div className="p-3 text-center">
@@ -191,14 +191,14 @@ export const ConditionNode = ({ data, selected }: NodeProps) => {
           position={Position.Right} 
           id="true" 
           style={{ top: '35%' }}
-          className="w-3.5 h-3.5 border-2 border-node-condition bg-card" 
+          className="w-3.5 h-3.5 border-2 border-node-condition bg-node-condition" 
         />
         <Handle 
           type="source" 
           position={Position.Right} 
           id="false" 
           style={{ top: '65%' }}
-          className="w-3.5 h-3.5 border-2 border-node-set bg-card" 
+          className="w-3.5 h-3.5 border-2 border-node-set bg-node-set" 
         />
       </div>
     </div>
@@ -215,13 +215,13 @@ export const SetNode = ({ data, selected }: NodeProps) => {
     <div className={`w-52 rounded-xl border bg-card text-card-foreground shadow-md transition-all duration-200 overflow-hidden ${
       selected ? 'border-primary shadow-[0_0_12px_rgba(249,115,22,0.3)] ring-2 ring-primary/20' : 'border-border'
     }`}>
-      <Handle type="target" position={Position.Left} className="w-3.5 h-3.5 border-2 border-node-set bg-card" />
+      <Handle type="target" position={Position.Left} className="w-3.5 h-3.5 border-2 border-node-set bg-node-set" />
       
       <NodeHeader 
         icon={Edit3} 
         title="Set State" 
         subtitle="Variable Mutation" 
-        colorClass="text-node-set border-l-4 border-l-node-set" 
+        colorClass="text-node-set" 
       />
 
       <div className="p-3 text-center">
@@ -234,7 +234,7 @@ export const SetNode = ({ data, selected }: NodeProps) => {
         )}
       </div>
 
-      <Handle type="source" position={Position.Right} id="output" className="w-3.5 h-3.5 border-2 border-node-set bg-card" />
+      <Handle type="source" position={Position.Right} id="output" className="w-3.5 h-3.5 border-2 border-node-set bg-node-set" />
     </div>
   );
 };
@@ -249,13 +249,13 @@ export const JumpNode = ({ data, selected }: NodeProps) => {
     <div className={`w-48 rounded-xl border bg-card text-card-foreground shadow-md transition-all duration-200 overflow-hidden ${
       selected ? 'border-primary shadow-[0_0_12px_rgba(236,72,153,0.3)] ring-2 ring-primary/20' : 'border-border'
     }`}>
-      <Handle type="target" position={Position.Left} className="w-3.5 h-3.5 border-2 border-node-jump bg-card" />
+      <Handle type="target" position={Position.Left} className="w-3.5 h-3.5 border-2 border-node-jump bg-node-jump" />
       
       <NodeHeader 
         icon={ArrowRight} 
         title="Jump Portal" 
         subtitle="Teleport Flow" 
-        colorClass="text-node-jump border-l-4 border-l-node-jump" 
+        colorClass="text-node-jump" 
       />
 
       <div className="p-3 text-center">

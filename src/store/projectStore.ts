@@ -63,15 +63,39 @@ const initialProject: ProjectData = {
   title: "Untitled Narrative",
   description: "A branching story created in ArcSmith",
   entryNodeId: null,
-  characters: {},
-  environments: {},
-  variables: {},
+  characters: {
+    "alistair": {
+      id: "alistair",
+      name: "Alistair",
+      portraits: ["assets/alistair.png"],
+      customProperties: {
+        "class": "Mage",
+        "affinity": "Arcane"
+      }
+    }
+  },
+  environments: {
+    "whispering_ruins": {
+      id: "whispering_ruins",
+      name: "Whispering Ruins",
+      description: "An ancient site crackling with unstable ley energy.",
+      customProperties: {}
+    }
+  },
+  variables: {
+    "has_key": {
+      id: "has_key",
+      name: "has_key",
+      type: "bool",
+      value: true
+    }
+  },
   scenes: {
     "default": { id: "default", name: "Main Story", color: "#8b5cf6" }
   },
   nodes: {},
   connections: [],
-  assets: []
+  assets: ["assets/alistair.png"]
 };
 
 // Unique ID Generator

@@ -52,16 +52,35 @@ export default function GraphCanvas() {
       const toNode = store.project.nodes[c.toNode];
       return fromNode && toNode && fromNode.sceneId === store.activeSceneId && toNode.sceneId === store.activeSceneId;
     })
-    .map((c) => ({
-      id: c.id,
-      source: c.fromNode,
-      sourceHandle: c.fromSlot,
-      target: c.toNode,
-      targetHandle: 'input',
-      type: 'default',
-      style: { strokeWidth: 2 },
-      animated: true
-    }));
+    .map((c) => {
+      const fromNode = store.project.nodes[c.fromNode];
+      let strokeColor = 'var(--color-border)';
+      if (fromNode) {
+        if (fromNode.type === 'dialogue') {
+          strokeColor = 'var(--color-node-dialogue)';
+        } else if (fromNode.type === 'monologue') {
+          strokeColor = 'var(--color-node-monologue)';
+        } else if (fromNode.type === 'hub') {
+          strokeColor = 'var(--color-node-hub)';
+        } else if (fromNode.type === 'condition') {
+          strokeColor = c.fromSlot === 'false' ? 'var(--color-node-set)' : 'var(--color-node-condition)';
+        } else if (fromNode.type === 'set') {
+          strokeColor = 'var(--color-node-set)';
+        } else if (fromNode.type === 'jump') {
+          strokeColor = 'var(--color-node-jump)';
+        }
+      }
+      return {
+        id: c.id,
+        source: c.fromNode,
+        sourceHandle: c.fromSlot,
+        target: c.toNode,
+        targetHandle: 'input',
+        type: 'default',
+        style: { stroke: strokeColor, strokeWidth: 3 },
+        animated: true
+      };
+    });
 
   // Fixed event type signature to match React Flow OnNodeDrag expectations
   const onNodeDrag = useCallback((_event: any, node: any) => {
