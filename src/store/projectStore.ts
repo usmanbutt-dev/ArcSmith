@@ -20,18 +20,18 @@ interface ProjectState {
   setActiveSceneId: (sceneId: string) => void;
 
   // Character Actions
-  addCharacter: (name: string) => void;
-  updateCharacter: (id: string, name: string, portraits: string[]) => void;
+  addCharacter: (name: string) => boolean;
+  updateCharacter: (id: string, name: string, portraits: string[]) => boolean;
   deleteCharacter: (id: string) => void;
 
   // Variable Actions
-  addVariable: (name: string, type: VariableType, value: boolean | number | string) => void;
-  updateVariable: (id: string, name: string, type: VariableType, value: boolean | number | string) => void;
+  addVariable: (name: string, type: VariableType, value: boolean | number | string) => boolean;
+  updateVariable: (id: string, name: string, type: VariableType, value: boolean | number | string) => boolean;
   deleteVariable: (id: string) => void;
 
   // Scene Actions
-  addScene: (name: string, color?: string) => void;
-  updateScene: (id: string, name: string, color?: string) => void;
+  addScene: (name: string, color?: string) => boolean;
+  updateScene: (id: string, name: string, color?: string) => boolean;
   deleteScene: (id: string) => void;
 
   // Node Actions
@@ -88,10 +88,21 @@ export const useProjectStore = create<ProjectState>((set, get) => {
     future: [],
 
     loadProject: (project) => {
+      const sanitized: ProjectData = {
+        title: project.title || "Untitled Narrative",
+        description: project.description || "",
+        entryNodeId: project.entryNodeId || null,
+        scenes: project.scenes || {},
+        nodes: project.nodes || {},
+        connections: project.connections || [],
+        characters: project.characters || {},
+        variables: project.variables || {},
+        assets: project.assets || []
+      };
       set({
-        project,
+        project: sanitized,
         selectedNodeId: null,
-        activeSceneId: Object.keys(project.scenes)[0] || "default",
+        activeSceneId: Object.keys(sanitized.scenes)[0] || "default",
         past: [],
         future: []
       });
@@ -137,20 +148,33 @@ export const useProjectStore = create<ProjectState>((set, get) => {
 
     // --- Character Actions ---
     addCharacter: (name) => {
+      const nameExists = Object.values(get().project.characters).some(
+        (c) => c.name.trim().toLowerCase() === name.trim().toLowerCase()
+      );
+      if (nameExists) return false;
+
       const id = generateId();
-      const newChar: Character = { id, name, portraits: [] };
+      const newChar: Character = { id, name: name.trim(), portraits: [] };
       commit({
         ...get().project,
         characters: { ...get().project.characters, [id]: newChar }
       });
+      return true;
     },
 
     updateCharacter: (id, name, portraits) => {
+      const nameExists = Object.values(get().project.characters).some(
+        (c) => c.id !== id && c.name.trim().toLowerCase() === name.trim().toLowerCase()
+      );
+      if (nameExists) return false;
+
       const characters = { ...get().project.characters };
       if (characters[id]) {
-        characters[id] = { ...characters[id], name, portraits };
+        characters[id] = { ...characters[id], name: name.trim(), portraits };
         commit({ ...get().project, characters });
+        return true;
       }
+      return false;
     },
 
     deleteCharacter: (id) => {
@@ -173,20 +197,33 @@ export const useProjectStore = create<ProjectState>((set, get) => {
 
     // --- Variable Actions ---
     addVariable: (name, type, value) => {
+      const nameExists = Object.values(get().project.variables).some(
+        (v) => v.name.trim().toLowerCase() === name.trim().toLowerCase()
+      );
+      if (nameExists) return false;
+
       const id = generateId();
-      const newVar: Variable = { id, name, type, value };
+      const newVar: Variable = { id, name: name.trim(), type, value };
       commit({
         ...get().project,
         variables: { ...get().project.variables, [id]: newVar }
       });
+      return true;
     },
 
     updateVariable: (id, name, type, value) => {
+      const nameExists = Object.values(get().project.variables).some(
+        (v) => v.id !== id && v.name.trim().toLowerCase() === name.trim().toLowerCase()
+      );
+      if (nameExists) return false;
+
       const variables = { ...get().project.variables };
       if (variables[id]) {
-        variables[id] = { id, name, type, value };
+        variables[id] = { id, name: name.trim(), type, value };
         commit({ ...get().project, variables });
+        return true;
       }
+      return false;
     },
 
     deleteVariable: (id) => {
@@ -209,21 +246,34 @@ export const useProjectStore = create<ProjectState>((set, get) => {
 
     // --- Scene Actions ---
     addScene: (name, color = "#8b5cf6") => {
+      const nameExists = Object.values(get().project.scenes).some(
+        (s) => s.name.trim().toLowerCase() === name.trim().toLowerCase()
+      );
+      if (nameExists) return false;
+
       const id = generateId();
-      const newScene: Scene = { id, name, color };
+      const newScene: Scene = { id, name: name.trim(), color };
       commit({
         ...get().project,
         scenes: { ...get().project.scenes, [id]: newScene }
       });
       set({ activeSceneId: id });
+      return true;
     },
 
     updateScene: (id, name, color) => {
+      const nameExists = Object.values(get().project.scenes).some(
+        (s) => s.id !== id && s.name.trim().toLowerCase() === name.trim().toLowerCase()
+      );
+      if (nameExists) return false;
+
       const scenes = { ...get().project.scenes };
       if (scenes[id]) {
-        scenes[id] = { ...scenes[id], name, color };
+        scenes[id] = { ...scenes[id], name: name.trim(), color };
         commit({ ...get().project, scenes });
+        return true;
       }
+      return false;
     },
 
     deleteScene: (id) => {

@@ -14,7 +14,8 @@ import {
   Upload, 
   Image as ImageIcon,
   Check,
-  X
+  X,
+  Edit2
 } from 'lucide-react';
 import { importAsset } from '../utils/fileSystem';
 import { getAssetUrl } from '../utils/assetHelper';
@@ -33,6 +34,19 @@ export default function InspectorPanel() {
   const [newSceneName, setNewSceneName] = useState('');
   const [newSceneColor, setNewSceneColor] = useState('#8b5cf6');
 
+  // Inline editing states
+  const [editingVarId, setEditingVarId] = useState<string | null>(null);
+  const [editVarName, setEditVarName] = useState('');
+  const [editVarType, setEditVarType] = useState<VariableType>('bool');
+  const [editVarVal, setEditVarVal] = useState('');
+
+  const [editingCharId, setEditingCharId] = useState<string | null>(null);
+  const [editCharName, setEditCharName] = useState('');
+
+  const [editingSceneId, setEditingSceneId] = useState<string | null>(null);
+  const [editSceneName, setEditSceneName] = useState('');
+  const [editSceneColor, setEditSceneColor] = useState('#8b5cf6');
+
   const selectedNode = store.selectedNodeId ? store.project.nodes[store.selectedNodeId] : null;
 
   // Auto-switch to active node tab when a node is selected
@@ -48,8 +62,27 @@ export default function InspectorPanel() {
 
   const addCharacter = () => {
     if (!newCharName.trim()) return;
-    store.addCharacter(newCharName.trim());
-    setNewCharName('');
+    const success = store.addCharacter(newCharName.trim());
+    if (success) {
+      setNewCharName('');
+    } else {
+      alert("A character with this name already exists!");
+    }
+  };
+
+  const handleStartEditChar = (id: string, name: string) => {
+    setEditingCharId(id);
+    setEditCharName(name);
+  };
+
+  const handleSaveChar = (id: string, portraits: string[]) => {
+    if (!editCharName.trim()) return;
+    const success = store.updateCharacter(id, editCharName.trim(), portraits);
+    if (success) {
+      setEditingCharId(null);
+    } else {
+      alert("A character with this name already exists!");
+    }
   };
 
   const addVariable = () => {
@@ -59,16 +92,67 @@ export default function InspectorPanel() {
     else if (newVarType === 'str') typedVal = newVarVal;
     else typedVal = newVarVal === 'true';
 
-    store.addVariable(newVarName.trim(), newVarType, typedVal);
-    setNewVarName('');
-    setNewVarVal('false');
+    const success = store.addVariable(newVarName.trim(), newVarType, typedVal);
+    if (success) {
+      setNewVarName('');
+      setNewVarVal('false');
+    } else {
+      alert("A variable with this name already exists!");
+    }
+  };
+
+  const handleStartEditVar = (id: string, name: string, type: VariableType, val: any) => {
+    setEditingVarId(id);
+    setEditVarName(name);
+    setEditVarType(type);
+    setEditVarVal(String(val));
+  };
+
+  const handleSaveVariable = (id: string) => {
+    if (!editVarName.trim()) return;
+    let typedVal: boolean | number | string = false;
+    if (editVarType === 'int') typedVal = Number(editVarVal) || 0;
+    else if (editVarType === 'str') typedVal = editVarVal;
+    else typedVal = editVarVal === 'true';
+
+    const success = store.updateVariable(id, editVarName.trim(), editVarType, typedVal);
+    if (success) {
+      setEditingVarId(null);
+    } else {
+      alert("A variable with this name already exists!");
+    }
   };
 
   const addScene = () => {
     if (!newSceneName.trim()) return;
-    store.addScene(newSceneName.trim(), newSceneColor);
-    setNewSceneName('');
+    const success = store.addScene(newSceneName.trim(), newSceneColor);
+    if (success) {
+      setNewSceneName('');
+    } else {
+      alert("A scene with this name already exists!");
+    }
   };
+
+  const handleStartEditScene = (id: string, name: string, color?: string) => {
+    setEditingSceneId(id);
+    setEditSceneName(name);
+    setEditSceneColor(color || '#8b5cf6');
+  };
+
+  const handleSaveScene = (id: string) => {
+    if (!editSceneName.trim()) return;
+    const success = store.updateScene(id, editSceneName.trim(), editSceneColor);
+    if (success) {
+      setEditingSceneId(null);
+    } else {
+      alert("A scene with this name already exists!");
+    }
+  };
+
+  // Safe variables reference lookup for active node
+  const activeNodeVar = (selectedNode && selectedNode.data.variableId) 
+    ? store.project.variables[selectedNode.data.variableId] 
+    : null;
 
   return (
     <div className="w-80 border-l border-border bg-card text-card-foreground flex flex-col h-full select-none">
@@ -189,7 +273,16 @@ export default function InspectorPanel() {
                       <label className="text-[10px] font-bold text-muted-foreground uppercase">Check Variable</label>
                       <select
                         value={selectedNode.data.variableId || ''}
-                        onChange={(e) => store.updateNodeData(selectedNode.id, { variableId: e.target.value || undefined })}
+                        onChange={(e) => {
+                          const vId = e.target.value || undefined;
+                          const selectedVar = vId ? store.project.variables[vId] : null;
+                          // Reset operator/value on variable change
+                          store.updateNodeData(selectedNode.id, { 
+                            variableId: vId,
+                            conditionOperator: '==',
+                            conditionValue: selectedVar?.type === 'bool' ? true : selectedVar?.type === 'int' ? 0 : ''
+                          });
+                        }}
                         className="w-full bg-background border border-border rounded-lg px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                       >
                         <option value="">Select Variable...</option>
@@ -199,32 +292,65 @@ export default function InspectorPanel() {
                       </select>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2">
-                      <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-muted-foreground uppercase">Operator</label>
-                        <select
-                          value={selectedNode.data.conditionOperator || '=='}
-                          onChange={(e) => store.updateNodeData(selectedNode.id, { conditionOperator: e.target.value as any })}
-                          className="w-full bg-background border border-border rounded-lg px-2 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-                        >
-                          <option value="==">==</option>
-                          <option value="!=">!=</option>
-                          <option value=">">&gt;</option>
-                          <option value="<">&lt;</option>
-                          <option value=">=">&gt;=</option>
-                          <option value="<=">&lt;=</option>
-                        </select>
+                    {activeNodeVar && (
+                      <div className="grid grid-cols-2 gap-2 animate-fadeIn">
+                        <div className="space-y-1">
+                          <label className="text-[10px] font-bold text-muted-foreground uppercase">Operator</label>
+                          <select
+                            value={selectedNode.data.conditionOperator || '=='}
+                            onChange={(e) => store.updateNodeData(selectedNode.id, { conditionOperator: e.target.value as any })}
+                            className="w-full bg-background border border-border rounded-lg px-2 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                          >
+                            <option value="==">==</option>
+                            <option value="!=">!=</option>
+                            {activeNodeVar.type === 'int' && (
+                              <>
+                                <option value=">">&gt;</option>
+                                <option value="<">&lt;</option>
+                                <option value=">=">&gt;=</option>
+                                <option value="<=">&lt;=</option>
+                              </>
+                            )}
+                          </select>
+                        </div>
+                        
+                        <div className="space-y-1">
+                          <label className="text-[10px] font-bold text-muted-foreground uppercase">Value</label>
+                          {activeNodeVar.type === 'bool' ? (
+                            <select
+                              value={String(selectedNode.data.conditionValue ?? true)}
+                              onChange={(e) => {
+                                const val = e.target.value === 'true';
+                                store.updateNodeData(selectedNode.id, { conditionValue: val });
+                              }}
+                              className="w-full bg-background border border-border rounded-lg px-2 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                            >
+                              <option value="true">True</option>
+                              <option value="false">False</option>
+                            </select>
+                          ) : activeNodeVar.type === 'int' ? (
+                            <input
+                              type="number"
+                              value={Number(selectedNode.data.conditionValue ?? 0)}
+                              onChange={(e) => {
+                                const val = Number(e.target.value) || 0;
+                                store.updateNodeData(selectedNode.id, { conditionValue: val });
+                              }}
+                              className="w-full bg-background border border-border rounded-lg px-2 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                            />
+                          ) : (
+                            <input
+                              type="text"
+                              value={String(selectedNode.data.conditionValue ?? '')}
+                              onChange={(e) => {
+                                store.updateNodeData(selectedNode.id, { conditionValue: e.target.value });
+                              }}
+                              className="w-full bg-background border border-border rounded-lg px-2 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                            />
+                          )}
+                        </div>
                       </div>
-                      <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-muted-foreground uppercase">Value</label>
-                        <input
-                          type="text"
-                          value={String(selectedNode.data.conditionValue ?? '')}
-                          onChange={(e) => store.updateNodeData(selectedNode.id, { conditionValue: e.target.value })}
-                          className="w-full bg-background border border-border rounded-lg px-2 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-                        />
-                      </div>
-                    </div>
+                    )}
                   </>
                 )}
 
@@ -235,7 +361,15 @@ export default function InspectorPanel() {
                       <label className="text-[10px] font-bold text-muted-foreground uppercase">Modify Variable</label>
                       <select
                         value={selectedNode.data.variableId || ''}
-                        onChange={(e) => store.updateNodeData(selectedNode.id, { variableId: e.target.value || undefined })}
+                        onChange={(e) => {
+                          const vId = e.target.value || undefined;
+                          const selectedVar = vId ? store.project.variables[vId] : null;
+                          store.updateNodeData(selectedNode.id, { 
+                            variableId: vId,
+                            setOperator: '=',
+                            setValue: selectedVar?.type === 'bool' ? true : selectedVar?.type === 'int' ? 0 : ''
+                          });
+                        }}
                         className="w-full bg-background border border-border rounded-lg px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                       >
                         <option value="">Select Variable...</option>
@@ -245,31 +379,73 @@ export default function InspectorPanel() {
                       </select>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2">
-                      <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-muted-foreground uppercase">Operation</label>
-                        <select
-                          value={selectedNode.data.setOperator || '='}
-                          onChange={(e) => store.updateNodeData(selectedNode.id, { setOperator: e.target.value as any })}
-                          className="w-full bg-background border border-border rounded-lg px-2 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-                        >
-                          <option value="=">=</option>
-                          <option value="+=">+=</option>
-                          <option value="-=">-=</option>
-                          <option value="toggle">Toggle</option>
-                        </select>
+                    {activeNodeVar && (
+                      <div className="grid grid-cols-2 gap-2 animate-fadeIn">
+                        <div className="space-y-1">
+                          <label className="text-[10px] font-bold text-muted-foreground uppercase">Operation</label>
+                          <select
+                            value={selectedNode.data.setOperator || '='}
+                            onChange={(e) => {
+                              const op = e.target.value as any;
+                              store.updateNodeData(selectedNode.id, { 
+                                setOperator: op,
+                                setValue: op === 'toggle' ? undefined : (activeNodeVar.type === 'bool' ? true : activeNodeVar.type === 'int' ? 0 : '')
+                              });
+                            }}
+                            className="w-full bg-background border border-border rounded-lg px-2 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                          >
+                            <option value="=">=</option>
+                            {activeNodeVar.type === 'int' && (
+                              <>
+                                <option value="+=">+=</option>
+                                <option value="-=">-=</option>
+                              </>
+                            )}
+                            {activeNodeVar.type === 'bool' && (
+                              <option value="toggle">Toggle</option>
+                            )}
+                          </select>
+                        </div>
+                        
+                        {selectedNode.data.setOperator !== 'toggle' && (
+                          <div className="space-y-1">
+                            <label className="text-[10px] font-bold text-muted-foreground uppercase">Value</label>
+                            {activeNodeVar.type === 'bool' ? (
+                              <select
+                                value={String(selectedNode.data.setValue ?? true)}
+                                onChange={(e) => {
+                                  const val = e.target.value === 'true';
+                                  store.updateNodeData(selectedNode.id, { setValue: val });
+                                }}
+                                className="w-full bg-background border border-border rounded-lg px-2 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                              >
+                                <option value="true">True</option>
+                                <option value="false">False</option>
+                              </select>
+                            ) : activeNodeVar.type === 'int' ? (
+                              <input
+                                type="number"
+                                value={Number(selectedNode.data.setValue ?? 0)}
+                                onChange={(e) => {
+                                  const val = Number(e.target.value) || 0;
+                                  store.updateNodeData(selectedNode.id, { setValue: val });
+                                }}
+                                className="w-full bg-background border border-border rounded-lg px-2 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                              />
+                            ) : (
+                              <input
+                                type="text"
+                                value={String(selectedNode.data.setValue ?? '')}
+                                onChange={(e) => {
+                                  store.updateNodeData(selectedNode.id, { setValue: e.target.value });
+                                }}
+                                className="w-full bg-background border border-border rounded-lg px-2 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                              />
+                            )}
+                          </div>
+                        )}
                       </div>
-                      <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-muted-foreground uppercase">Value</label>
-                        <input
-                          type="text"
-                          disabled={selectedNode.data.setOperator === 'toggle'}
-                          value={String(selectedNode.data.setValue ?? '')}
-                          onChange={(e) => store.updateNodeData(selectedNode.id, { setValue: e.target.value })}
-                          className="w-full bg-background border border-border rounded-lg px-2 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-30"
-                        />
-                      </div>
-                    </div>
+                    )}
                   </>
                 )}
 
@@ -318,7 +494,7 @@ export default function InspectorPanel() {
                     )}
                     className={`w-full text-xs font-semibold py-2 px-3 rounded-lg border flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                       store.project.entryNodeId === selectedNode.id
-                        ? 'bg-primary/10 border-primary text-primary'
+                        ? 'bg-primary/10 border-primary text-primary font-medium'
                         : 'bg-background border-border text-foreground hover:bg-secondary'
                     }`}
                   >
@@ -404,7 +580,7 @@ export default function InspectorPanel() {
               />
               <button 
                 onClick={addScene}
-                className="p-2 rounded-lg bg-primary text-primary-foreground hover:opacity-90 transition-opacity cursor-pointer"
+                className="p-2 rounded-lg bg-primary text-primary-foreground hover:opacity-90 transition-opacity cursor-pointer flex items-center justify-center shrink-0"
               >
                 <Plus className="w-4 h-4" />
               </button>
@@ -413,34 +589,81 @@ export default function InspectorPanel() {
             {/* Scenes List */}
             <div className="space-y-1.5">
               {Object.values(store.project.scenes).map((s) => (
-                <div 
-                  key={s.id}
-                  onClick={() => store.setActiveSceneId(s.id)}
-                  className={`flex items-center justify-between p-2 rounded-lg border text-xs cursor-pointer transition-all duration-150 ${
-                    store.activeSceneId === s.id
-                      ? 'bg-primary/10 border-primary text-primary font-semibold'
-                      : 'bg-background border-border text-foreground hover:bg-secondary'
-                  }`}
-                >
-                  <div className="flex items-center gap-2 truncate">
-                    <span 
-                      style={{ backgroundColor: s.color || '#8b5cf6' }}
-                      className="w-2.5 h-2.5 rounded-full shrink-0" 
-                    />
-                    <span className="truncate">{s.name}</span>
-                  </div>
-                  {Object.keys(store.project.scenes).length > 1 && (
-                    <button 
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        if (confirm("Are you sure you want to delete this scene? All nodes inside it will be permanently deleted.")) {
-                          store.deleteScene(s.id);
-                        }
-                      }}
-                      className="p-1 rounded text-destructive hover:bg-destructive/10 opacity-0 group-hover:opacity-100 hover:opacity-100 transition-opacity cursor-pointer"
+                <div key={s.id} className="group flex flex-col p-1.5 bg-background border border-border rounded-lg transition-all">
+                  {editingSceneId === s.id ? (
+                    /* Inline Scene Editor */
+                    <div className="space-y-2 p-1">
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          value={editSceneName}
+                          onChange={(e) => setEditSceneName(e.target.value)}
+                          className="flex-1 min-w-0 bg-background border border-border rounded-lg px-2.5 py-1 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                        />
+                        <input 
+                          type="color" 
+                          value={editSceneColor}
+                          onChange={(e) => setEditSceneColor(e.target.value)}
+                          className="w-7 h-7 rounded border border-border bg-transparent p-0 cursor-pointer overflow-hidden"
+                        />
+                      </div>
+                      <div className="flex justify-end gap-1.5">
+                        <button 
+                          onClick={() => setEditingSceneId(null)}
+                          className="px-2.5 py-1 rounded bg-secondary text-[10px] text-foreground hover:opacity-95 cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                        <button 
+                          onClick={() => handleSaveScene(s.id)}
+                          className="px-2.5 py-1 rounded bg-primary text-[10px] text-primary-foreground hover:opacity-95 cursor-pointer"
+                        >
+                          Save
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    /* Static Scene Display */
+                    <div 
+                      onClick={() => store.setActiveSceneId(s.id)}
+                      className={`flex items-center justify-between p-1.5 rounded-md text-xs cursor-pointer ${
+                        store.activeSceneId === s.id ? 'text-primary font-semibold' : 'text-foreground'
+                      }`}
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                      <div className="flex items-center gap-2 truncate">
+                        <span 
+                          style={{ backgroundColor: s.color || '#8b5cf6' }}
+                          className="w-2.5 h-2.5 rounded-full shrink-0" 
+                        />
+                        <span className="truncate">{s.name}</span>
+                      </div>
+                      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 hover:opacity-100 transition-opacity shrink-0">
+                        <button 
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleStartEditScene(s.id, s.name, s.color);
+                          }}
+                          className="p-1 rounded text-muted-foreground hover:bg-secondary transition-colors"
+                          title="Rename Scene"
+                        >
+                          <Edit2 className="w-3 h-3" />
+                        </button>
+                        {Object.keys(store.project.scenes).length > 1 && (
+                          <button 
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (confirm("Are you sure you want to delete this scene? All nodes inside it will be permanently deleted.")) {
+                                store.deleteScene(s.id);
+                              }
+                            }}
+                            className="p-1 rounded text-destructive hover:bg-destructive/10 transition-colors"
+                            title="Delete Scene"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
                   )}
                 </div>
               ))}
@@ -466,7 +689,7 @@ export default function InspectorPanel() {
               />
               <button 
                 onClick={addCharacter}
-                className="p-2 rounded-lg bg-primary text-primary-foreground hover:opacity-90 transition-opacity cursor-pointer"
+                className="p-2 rounded-lg bg-primary text-primary-foreground hover:opacity-90 transition-opacity cursor-pointer shrink-0"
               >
                 <Plus className="w-4 h-4" />
               </button>
@@ -475,60 +698,101 @@ export default function InspectorPanel() {
             {/* Characters List */}
             <div className="space-y-3">
               {Object.values(store.project.characters).map((char) => (
-                <div key={char.id} className="p-3 bg-secondary/25 border border-border rounded-xl space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-foreground">{char.name}</span>
-                    <button 
-                      onClick={() => store.deleteCharacter(char.id)}
-                      className="text-destructive hover:bg-destructive/10 p-1 rounded transition-colors cursor-pointer"
-                      title="Delete Character"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-
-                  {/* Character Portraits Binder */}
-                  <div className="space-y-1">
-                    <span className="text-[9px] font-bold text-muted-foreground uppercase">Associated Portraits</span>
-                    <div className="flex flex-wrap gap-1">
-                      {char.portraits.map((p) => {
-                        const name = p.split('/').pop() || p;
-                        return (
-                          <div key={p} className="flex items-center gap-1 bg-background border border-border pl-2 pr-1 py-0.5 rounded text-[10px] text-foreground max-w-full">
-                            <span className="truncate">{name}</span>
-                            <button 
-                              onClick={() => store.updateCharacter(
-                                char.id, 
-                                char.name, 
-                                char.portraits.filter(pPath => pPath !== p)
-                              )}
-                              className="text-muted-foreground hover:text-destructive cursor-pointer"
-                            >
-                              <X className="w-3 h-3" />
-                            </button>
-                          </div>
-                        );
-                      })}
+                <div key={char.id} className="group p-3 bg-secondary/25 border border-border rounded-xl space-y-2 relative transition-all">
+                  {editingCharId === char.id ? (
+                    /* Inline Character Rename */
+                    <div className="space-y-2">
+                      <div className="space-y-1">
+                        <label className="text-[9px] font-bold text-muted-foreground uppercase">Rename Character</label>
+                        <input
+                          type="text"
+                          value={editCharName}
+                          onChange={(e) => setEditCharName(e.target.value)}
+                          className="w-full bg-background border border-border rounded-lg px-2.5 py-1 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                        />
+                      </div>
+                      <div className="flex justify-end gap-1.5">
+                        <button 
+                          onClick={() => setEditingCharId(null)}
+                          className="px-2.5 py-1 rounded bg-secondary text-[10px] text-foreground hover:opacity-95 cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                        <button 
+                          onClick={() => handleSaveChar(char.id, char.portraits)}
+                          className="px-2.5 py-1 rounded bg-primary text-[10px] text-primary-foreground hover:opacity-95 cursor-pointer"
+                        >
+                          Save
+                        </button>
+                      </div>
                     </div>
-                    
-                    {/* Add Portrait to character */}
-                    <select
-                      value=""
-                      onChange={(e) => {
-                        if (!e.target.value) return;
-                        if (!char.portraits.includes(e.target.value)) {
-                          store.updateCharacter(char.id, char.name, [...char.portraits, e.target.value]);
-                        }
-                      }}
-                      className="w-full bg-background border border-border rounded-lg px-2 py-1 text-[10px] text-muted-foreground mt-1"
-                    >
-                      <option value="">+ Bind Portrait Asset...</option>
-                      {store.project.assets.map((asset) => {
-                        const name = asset.split('/').pop() || asset;
-                        return <option key={asset} value={asset}>{name}</option>;
-                      })}
-                    </select>
-                  </div>
+                  ) : (
+                    /* Character Info & Portraits */
+                    <>
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-foreground">{char.name}</span>
+                        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 hover:opacity-100 transition-opacity shrink-0">
+                          <button 
+                            onClick={() => handleStartEditChar(char.id, char.name)}
+                            className="p-1 rounded text-muted-foreground hover:bg-secondary transition-colors"
+                            title="Rename Character"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                          </button>
+                          <button 
+                            onClick={() => store.deleteCharacter(char.id)}
+                            className="text-destructive hover:bg-destructive/10 p-1 rounded transition-colors"
+                            title="Delete Character"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Character Portraits Binder */}
+                      <div className="space-y-1">
+                        <span className="text-[9px] font-bold text-muted-foreground uppercase">Associated Portraits</span>
+                        <div className="flex flex-wrap gap-1">
+                          {char.portraits.map((p) => {
+                            const name = p.split('/').pop() || p;
+                            return (
+                              <div key={p} className="flex items-center gap-1 bg-background border border-border pl-2 pr-1 py-0.5 rounded text-[10px] text-foreground max-w-full">
+                                <span className="truncate">{name}</span>
+                                <button 
+                                  onClick={() => store.updateCharacter(
+                                    char.id, 
+                                    char.name, 
+                                    char.portraits.filter(pPath => pPath !== p)
+                                  )}
+                                  className="text-muted-foreground hover:text-destructive cursor-pointer"
+                                >
+                                  <X className="w-3 h-3" />
+                                </button>
+                              </div>
+                            );
+                          })}
+                        </div>
+                        
+                        {/* Add Portrait to character */}
+                        <select
+                          value=""
+                          onChange={(e) => {
+                            if (!e.target.value) return;
+                            if (!char.portraits.includes(e.target.value)) {
+                              store.updateCharacter(char.id, char.name, [...char.portraits, e.target.value]);
+                            }
+                          }}
+                          className="w-full bg-background border border-border rounded-lg px-2 py-1 text-[10px] text-muted-foreground mt-1"
+                        >
+                          <option value="">+ Bind Portrait Asset...</option>
+                          {store.project.assets.map((asset) => {
+                            const name = asset.split('/').pop() || asset;
+                            return <option key={asset} value={asset}>{name}</option>;
+                          })}
+                        </select>
+                      </div>
+                    </>
+                  )}
                 </div>
               ))}
             </div>
@@ -576,7 +840,7 @@ export default function InspectorPanel() {
                 />
                 <button 
                   onClick={addVariable}
-                  className="p-1.5 rounded-lg bg-primary text-primary-foreground hover:opacity-90 transition-opacity flex items-center gap-1 text-xs px-3 font-semibold cursor-pointer"
+                  className="p-1.5 rounded-lg bg-primary text-primary-foreground hover:opacity-90 transition-opacity flex items-center gap-1 text-xs px-3 font-semibold cursor-pointer shrink-0"
                 >
                   <Plus className="w-4 h-4" /> Add
                 </button>
@@ -586,17 +850,88 @@ export default function InspectorPanel() {
             {/* Variables List */}
             <div className="space-y-1.5">
               {Object.values(store.project.variables).map((v) => (
-                <div key={v.id} className="flex items-center justify-between p-2.5 bg-background border border-border rounded-lg text-xs">
-                  <div className="flex flex-col truncate">
-                    <span className="font-semibold text-foreground font-mono truncate">{v.name}</span>
-                    <span className="text-[10px] text-muted-foreground uppercase">{v.type} = {String(v.value)}</span>
-                  </div>
-                  <button 
-                    onClick={() => store.deleteVariable(v.id)}
-                    className="p-1 rounded text-destructive hover:bg-destructive/10 transition-colors cursor-pointer"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                <div key={v.id} className="group p-2.5 bg-background border border-border rounded-lg transition-all">
+                  {editingVarId === v.id ? (
+                    /* Inline Variable Editor */
+                    <div className="space-y-2">
+                      <div className="grid grid-cols-2 gap-2">
+                        <div className="space-y-1">
+                          <label className="text-[9px] font-bold text-muted-foreground uppercase">Var Name</label>
+                          <input
+                            type="text"
+                            value={editVarName}
+                            onChange={(e) => setEditVarName(e.target.value)}
+                            className="w-full bg-background border border-border rounded-lg px-2.5 py-1 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-[9px] font-bold text-muted-foreground uppercase">Var Type</label>
+                          <select
+                            value={editVarType}
+                            onChange={(e) => {
+                              const type = e.target.value as VariableType;
+                              setEditVarType(type);
+                              setEditVarVal(type === 'bool' ? 'false' : type === 'int' ? '0' : '');
+                            }}
+                            className="w-full bg-background border border-border rounded-lg px-2 py-1 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                          >
+                            <option value="bool">Bool</option>
+                            <option value="int">Int</option>
+                            <option value="str">Str</option>
+                          </select>
+                        </div>
+                      </div>
+                      
+                      <div className="space-y-1">
+                        <label className="text-[9px] font-bold text-muted-foreground uppercase">Value</label>
+                        <input
+                          type="text"
+                          value={editVarVal}
+                          onChange={(e) => setEditVarVal(e.target.value)}
+                          className="w-full bg-background border border-border rounded-lg px-2.5 py-1 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                        />
+                      </div>
+
+                      <div className="flex justify-end gap-1.5 pt-1">
+                        <button 
+                          onClick={() => setEditingVarId(null)}
+                          className="px-2.5 py-1 rounded bg-secondary text-[10px] text-foreground hover:opacity-95 cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                        <button 
+                          onClick={() => handleSaveVariable(v.id)}
+                          className="px-2.5 py-1 rounded bg-primary text-[10px] text-primary-foreground hover:opacity-95 cursor-pointer"
+                        >
+                          Save
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    /* Static Variable Display */
+                    <div className="flex items-center justify-between text-xs">
+                      <div className="flex flex-col truncate">
+                        <span className="font-semibold text-foreground font-mono truncate">{v.name}</span>
+                        <span className="text-[10px] text-muted-foreground uppercase">{v.type} = {String(v.value)}</span>
+                      </div>
+                      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 hover:opacity-100 transition-opacity shrink-0">
+                        <button 
+                          onClick={() => handleStartEditVar(v.id, v.name, v.type, v.value)}
+                          className="p-1 rounded text-muted-foreground hover:bg-secondary transition-colors"
+                          title="Edit Variable"
+                        >
+                          <Edit2 className="w-3.5 h-3.5" />
+                        </button>
+                        <button 
+                          onClick={() => store.deleteVariable(v.id)}
+                          className="p-1 rounded text-destructive hover:bg-destructive/10 transition-colors"
+                          title="Delete Variable"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
