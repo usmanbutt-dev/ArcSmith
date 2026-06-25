@@ -209,7 +209,7 @@ export default function InspectorPanel() {
                     type="text"
                     value={selectedNode.data.title}
                     onChange={(e) => store.updateNodeData(selectedNode.id, { title: e.target.value })}
-                    className="w-full bg-background border border-border rounded-lg px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                    className="w-full bg-input-bg border border-border rounded-lg px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                   />
                 </div>
 
@@ -222,7 +222,7 @@ export default function InspectorPanel() {
                       value={selectedNode.data.text || ''}
                       onChange={(e) => store.updateNodeData(selectedNode.id, { text: e.target.value })}
                       placeholder="Write dialogue line here..."
-                      className="w-full bg-background border border-border rounded-lg px-3 py-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary resize-none leading-relaxed"
+                      className="w-full bg-input-bg border border-border rounded-lg px-3 py-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary resize-none leading-relaxed"
                     />
                   </div>
                 )}
@@ -238,7 +238,7 @@ export default function InspectorPanel() {
                           const charId = e.target.value || undefined;
                           store.updateNodeData(selectedNode.id, { characterId: charId, portrait: undefined });
                         }}
-                        className="w-full bg-background border border-border rounded-lg px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                        className="w-full bg-input-bg border border-border rounded-lg px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                       >
                         <option value="">No Character / Narrator</option>
                         {Object.values(store.project.characters).map((char) => (
@@ -253,7 +253,7 @@ export default function InspectorPanel() {
                         <select
                           value={selectedNode.data.portrait || ''}
                           onChange={(e) => store.updateNodeData(selectedNode.id, { portrait: e.target.value || undefined })}
-                          className="w-full bg-background border border-border rounded-lg px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                          className="w-full bg-input-bg border border-border rounded-lg px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                         >
                           <option value="">Select Portrait...</option>
                           {store.project.characters[selectedNode.data.characterId]?.portraits.map((p) => {
@@ -283,7 +283,7 @@ export default function InspectorPanel() {
                             conditionValue: selectedVar?.type === 'bool' ? true : selectedVar?.type === 'int' ? 0 : ''
                           });
                         }}
-                        className="w-full bg-background border border-border rounded-lg px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                        className="w-full bg-input-bg border border-border rounded-lg px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                       >
                         <option value="">Select Variable...</option>
                         {Object.values(store.project.variables).map((v) => (
@@ -299,7 +299,7 @@ export default function InspectorPanel() {
                           <select
                             value={selectedNode.data.conditionOperator || '=='}
                             onChange={(e) => store.updateNodeData(selectedNode.id, { conditionOperator: e.target.value as any })}
-                            className="w-full bg-background border border-border rounded-lg px-2 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                            className="w-full bg-input-bg border border-border rounded-lg px-2 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                           >
                             <option value="==">==</option>
                             <option value="!=">!=</option>
@@ -323,7 +323,7 @@ export default function InspectorPanel() {
                                 const val = e.target.value === 'true';
                                 store.updateNodeData(selectedNode.id, { conditionValue: val });
                               }}
-                              className="w-full bg-background border border-border rounded-lg px-2 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                              className="w-full bg-input-bg border border-border rounded-lg px-2 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                             >
                               <option value="true">True</option>
                               <option value="false">False</option>
@@ -336,7 +336,7 @@ export default function InspectorPanel() {
                                 const val = Number(e.target.value) || 0;
                                 store.updateNodeData(selectedNode.id, { conditionValue: val });
                               }}
-                              className="w-full bg-background border border-border rounded-lg px-2 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                              className="w-full bg-input-bg border border-border rounded-lg px-2 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                             />
                           ) : (
                             <input
@@ -345,7 +345,7 @@ export default function InspectorPanel() {
                               onChange={(e) => {
                                 store.updateNodeData(selectedNode.id, { conditionValue: e.target.value });
                               }}
-                              className="w-full bg-background border border-border rounded-lg px-2 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                              className="w-full bg-input-bg border border-border rounded-lg px-2 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                             />
                           )}
                         </div>
@@ -370,7 +370,7 @@ export default function InspectorPanel() {
                             setValue: selectedVar?.type === 'bool' ? true : selectedVar?.type === 'int' ? 0 : ''
                           });
                         }}
-                        className="w-full bg-background border border-border rounded-lg px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                        className="w-full bg-input-bg border border-border rounded-lg px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                       >
                         <option value="">Select Variable...</option>
                         {Object.values(store.project.variables).map((v) => (
@@ -392,7 +392,7 @@ export default function InspectorPanel() {
                                 setValue: op === 'toggle' ? undefined : (activeNodeVar.type === 'bool' ? true : activeNodeVar.type === 'int' ? 0 : '')
                               });
                             }}
-                            className="w-full bg-background border border-border rounded-lg px-2 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                            className="w-full bg-input-bg border border-border rounded-lg px-2 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                           >
                             <option value="=">=</option>
                             {activeNodeVar.type === 'int' && (
@@ -417,7 +417,7 @@ export default function InspectorPanel() {
                                   const val = e.target.value === 'true';
                                   store.updateNodeData(selectedNode.id, { setValue: val });
                                 }}
-                                className="w-full bg-background border border-border rounded-lg px-2 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                                className="w-full bg-input-bg border border-border rounded-lg px-2 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                               >
                                 <option value="true">True</option>
                                 <option value="false">False</option>
@@ -430,7 +430,7 @@ export default function InspectorPanel() {
                                   const val = Number(e.target.value) || 0;
                                   store.updateNodeData(selectedNode.id, { setValue: val });
                                 }}
-                                className="w-full bg-background border border-border rounded-lg px-2 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                                className="w-full bg-input-bg border border-border rounded-lg px-2 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                               />
                             ) : (
                               <input
@@ -439,7 +439,7 @@ export default function InspectorPanel() {
                                 onChange={(e) => {
                                   store.updateNodeData(selectedNode.id, { setValue: e.target.value });
                                 }}
-                                className="w-full bg-background border border-border rounded-lg px-2 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                                className="w-full bg-input-bg border border-border rounded-lg px-2 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                               />
                             )}
                           </div>
@@ -456,7 +456,7 @@ export default function InspectorPanel() {
                     <select
                       value={selectedNode.data.targetSceneId || ''}
                       onChange={(e) => store.updateNodeData(selectedNode.id, { targetSceneId: e.target.value || undefined })}
-                      className="w-full bg-background border border-border rounded-lg px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                      className="w-full bg-input-bg border border-border rounded-lg px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                     >
                       <option value="">Select Scene...</option>
                       {Object.values(store.project.scenes).map((s) => (
@@ -475,7 +475,7 @@ export default function InspectorPanel() {
                     <select
                       value={selectedNode.data.imageAttachment || ''}
                       onChange={(e) => store.updateNodeData(selectedNode.id, { imageAttachment: e.target.value || undefined })}
-                      className="w-full bg-background border border-border rounded-lg px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                      className="w-full bg-input-bg border border-border rounded-lg px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                     >
                       <option value="">Attach Image...</option>
                       {store.project.assets.map((asset) => {
@@ -495,7 +495,7 @@ export default function InspectorPanel() {
                     className={`w-full text-xs font-semibold py-2 px-3 rounded-lg border flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                       store.project.entryNodeId === selectedNode.id
                         ? 'bg-primary/10 border-primary text-primary font-medium'
-                        : 'bg-background border-border text-foreground hover:bg-secondary'
+                        : 'bg-input-bg border-border text-foreground hover:bg-secondary'
                     }`}
                   >
                     {store.project.entryNodeId === selectedNode.id ? (
@@ -521,7 +521,7 @@ export default function InspectorPanel() {
                     type="text"
                     value={store.project.title}
                     onChange={(e) => store.updateProjectMeta(e.target.value, store.project.description)}
-                    className="w-full bg-background border border-border rounded-lg px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                    className="w-full bg-input-bg border border-border rounded-lg px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                   />
                 </div>
 
@@ -531,7 +531,7 @@ export default function InspectorPanel() {
                     rows={4}
                     value={store.project.description}
                     onChange={(e) => store.updateProjectMeta(store.project.title, e.target.value)}
-                    className="w-full bg-background border border-border rounded-lg px-3 py-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary resize-none leading-relaxed"
+                    className="w-full bg-input-bg border border-border rounded-lg px-3 py-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary resize-none leading-relaxed"
                   />
                 </div>
 
@@ -570,7 +570,7 @@ export default function InspectorPanel() {
                 placeholder="New scene..."
                 value={newSceneName}
                 onChange={(e) => setNewSceneName(e.target.value)}
-                className="flex-1 min-w-0 bg-background border border-border rounded-lg px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                className="flex-1 min-w-0 bg-input-bg border border-border rounded-lg px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
               />
               <input 
                 type="color" 
@@ -589,7 +589,7 @@ export default function InspectorPanel() {
             {/* Scenes List */}
             <div className="space-y-1.5">
               {Object.values(store.project.scenes).map((s) => (
-                <div key={s.id} className="group flex flex-col p-1.5 bg-background border border-border rounded-lg transition-all">
+                <div key={s.id} className="group flex flex-col p-1.5 bg-input-bg border border-border rounded-lg transition-all">
                   {editingSceneId === s.id ? (
                     /* Inline Scene Editor */
                     <div className="space-y-2 p-1">
@@ -598,7 +598,7 @@ export default function InspectorPanel() {
                           type="text"
                           value={editSceneName}
                           onChange={(e) => setEditSceneName(e.target.value)}
-                          className="flex-1 min-w-0 bg-background border border-border rounded-lg px-2.5 py-1 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                          className="flex-1 min-w-0 bg-input-bg border border-border rounded-lg px-2.5 py-1 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                         />
                         <input 
                           type="color" 
@@ -685,7 +685,7 @@ export default function InspectorPanel() {
                 placeholder="Character name..."
                 value={newCharName}
                 onChange={(e) => setNewCharName(e.target.value)}
-                className="flex-1 min-w-0 bg-background border border-border rounded-lg px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                className="flex-1 min-w-0 bg-input-bg border border-border rounded-lg px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
               />
               <button 
                 onClick={addCharacter}
@@ -708,7 +708,7 @@ export default function InspectorPanel() {
                           type="text"
                           value={editCharName}
                           onChange={(e) => setEditCharName(e.target.value)}
-                          className="w-full bg-background border border-border rounded-lg px-2.5 py-1 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                          className="w-full bg-input-bg border border-border rounded-lg px-2.5 py-1 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                         />
                       </div>
                       <div className="flex justify-end gap-1.5">
@@ -756,7 +756,7 @@ export default function InspectorPanel() {
                           {char.portraits.map((p) => {
                             const name = p.split('/').pop() || p;
                             return (
-                              <div key={p} className="flex items-center gap-1 bg-background border border-border pl-2 pr-1 py-0.5 rounded text-[10px] text-foreground max-w-full">
+                              <div key={p} className="flex items-center gap-1 bg-input-bg border border-border pl-2 pr-1 py-0.5 rounded text-[10px] text-foreground max-w-full">
                                 <span className="truncate">{name}</span>
                                 <button 
                                   onClick={() => store.updateCharacter(
@@ -782,7 +782,7 @@ export default function InspectorPanel() {
                               store.updateCharacter(char.id, char.name, [...char.portraits, e.target.value]);
                             }
                           }}
-                          className="w-full bg-background border border-border rounded-lg px-2 py-1 text-[10px] text-muted-foreground mt-1"
+                          className="w-full bg-input-bg border border-border rounded-lg px-2 py-1 text-[10px] text-muted-foreground mt-1"
                         >
                           <option value="">+ Bind Portrait Asset...</option>
                           {store.project.assets.map((asset) => {
@@ -814,7 +814,7 @@ export default function InspectorPanel() {
                   placeholder="var_name"
                   value={newVarName}
                   onChange={(e) => setNewVarName(e.target.value)}
-                  className="flex-1 min-w-0 bg-background border border-border rounded-lg px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="flex-1 min-w-0 bg-input-bg border border-border rounded-lg px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                 />
                 <select
                   value={newVarType}
@@ -823,7 +823,7 @@ export default function InspectorPanel() {
                     setNewVarType(type);
                     setNewVarVal(type === 'bool' ? 'false' : type === 'int' ? '0' : '');
                   }}
-                  className="bg-background border border-border rounded-lg px-2 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="bg-input-bg border border-border rounded-lg px-2 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                 >
                   <option value="bool">Bool</option>
                   <option value="int">Int</option>
@@ -836,7 +836,7 @@ export default function InspectorPanel() {
                   placeholder="Initial value..."
                   value={newVarVal}
                   onChange={(e) => setNewVarVal(e.target.value)}
-                  className="flex-1 bg-background border border-border rounded-lg px-2.5 py-1 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="flex-1 bg-input-bg border border-border rounded-lg px-2.5 py-1 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                 />
                 <button 
                   onClick={addVariable}
@@ -850,7 +850,7 @@ export default function InspectorPanel() {
             {/* Variables List */}
             <div className="space-y-1.5">
               {Object.values(store.project.variables).map((v) => (
-                <div key={v.id} className="group p-2.5 bg-background border border-border rounded-lg transition-all">
+                <div key={v.id} className="group p-2.5 bg-input-bg border border-border rounded-lg transition-all">
                   {editingVarId === v.id ? (
                     /* Inline Variable Editor */
                     <div className="space-y-2">
@@ -861,7 +861,7 @@ export default function InspectorPanel() {
                             type="text"
                             value={editVarName}
                             onChange={(e) => setEditVarName(e.target.value)}
-                            className="w-full bg-background border border-border rounded-lg px-2.5 py-1 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                            className="w-full bg-input-bg border border-border rounded-lg px-2.5 py-1 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                           />
                         </div>
                         <div className="space-y-1">
@@ -873,7 +873,7 @@ export default function InspectorPanel() {
                               setEditVarType(type);
                               setEditVarVal(type === 'bool' ? 'false' : type === 'int' ? '0' : '');
                             }}
-                            className="w-full bg-background border border-border rounded-lg px-2 py-1 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                            className="w-full bg-input-bg border border-border rounded-lg px-2 py-1 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                           >
                             <option value="bool">Bool</option>
                             <option value="int">Int</option>
@@ -888,7 +888,7 @@ export default function InspectorPanel() {
                           type="text"
                           value={editVarVal}
                           onChange={(e) => setEditVarVal(e.target.value)}
-                          className="w-full bg-background border border-border rounded-lg px-2.5 py-1 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                          className="w-full bg-input-bg border border-border rounded-lg px-2.5 py-1 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                         />
                       </div>
 

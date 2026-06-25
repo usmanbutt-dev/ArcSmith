@@ -140,7 +140,25 @@ export default function GraphCanvas() {
       >
         <Background color="#71717a" gap={20} size={1} />
         <Controls />
-        <MiniMap zoomable pannable />
+        <MiniMap 
+          zoomable 
+          pannable 
+          nodeColor={(node) => {
+            switch (node.type) {
+              case 'dialogue': return 'var(--color-node-dialogue)';
+              case 'monologue': return 'var(--color-node-monologue)';
+              case 'hub': return 'var(--color-node-hub)';
+              case 'condition': return 'var(--color-node-condition)';
+              case 'set': return 'var(--color-node-set)';
+              case 'jump': return 'var(--color-node-jump)';
+              default: return '#71717a';
+            }
+          }}
+          nodeStrokeWidth={2}
+          nodeStrokeColor={(node) => {
+            return node.selected ? 'var(--color-primary)' : 'rgba(0,0,0,0.15)';
+          }}
+        />
         
         {/* Floating Quick Action Panel */}
         <Panel position="top-left" className="flex items-center gap-2 bg-card/95 backdrop-blur-md px-3 py-2 rounded-xl border border-border shadow-xl transition-colors">
