@@ -95,24 +95,37 @@ export const useProjectStore = create<ProjectState>((set, get) => {
     future: [],
 
     loadProject: (project) => {
-      // Sanitize characters to ensure customProperties is defined
+      // Sanitize characters to ensure portraits and customProperties are defined
       const sanitizedCharacters: Record<string, Character> = {};
       if (project.characters) {
         Object.entries(project.characters).forEach(([id, char]) => {
           sanitizedCharacters[id] = {
             ...char,
+            portraits: char.portraits || [],
             customProperties: char.customProperties || {}
           };
         });
       }
 
-      // Sanitize environments to ensure customProperties is defined
+      // Sanitize environments to ensure description and customProperties are defined
       const sanitizedEnvironments: Record<string, Environment> = {};
       if (project.environments) {
         Object.entries(project.environments).forEach(([id, env]) => {
           sanitizedEnvironments[id] = {
             ...env,
+            description: env.description || "",
             customProperties: env.customProperties || {}
+          };
+        });
+      }
+
+      // Sanitize nodes to ensure data is defined
+      const sanitizedNodes: Record<string, ArcNode> = {};
+      if (project.nodes) {
+        Object.entries(project.nodes).forEach(([id, node]) => {
+          sanitizedNodes[id] = {
+            ...node,
+            data: node.data || { title: `${node.type?.toUpperCase() || "NODE"} Node` }
           };
         });
       }
@@ -122,7 +135,7 @@ export const useProjectStore = create<ProjectState>((set, get) => {
         description: project.description || "",
         entryNodeId: project.entryNodeId || null,
         scenes: project.scenes || {},
-        nodes: project.nodes || {},
+        nodes: sanitizedNodes,
         connections: project.connections || [],
         characters: sanitizedCharacters,
         environments: sanitizedEnvironments,
@@ -144,6 +157,7 @@ export const useProjectStore = create<ProjectState>((set, get) => {
         Object.entries(project.characters).forEach(([id, char]) => {
           sanitizedCharacters[id] = {
             ...char,
+            portraits: char.portraits || [],
             customProperties: char.customProperties || {}
           };
         });
@@ -154,7 +168,18 @@ export const useProjectStore = create<ProjectState>((set, get) => {
         Object.entries(project.environments).forEach(([id, env]) => {
           sanitizedEnvironments[id] = {
             ...env,
+            description: env.description || "",
             customProperties: env.customProperties || {}
+          };
+        });
+      }
+
+      const sanitizedNodes: Record<string, ArcNode> = {};
+      if (project.nodes) {
+        Object.entries(project.nodes).forEach(([id, node]) => {
+          sanitizedNodes[id] = {
+            ...node,
+            data: node.data || { title: `${node.type?.toUpperCase() || "NODE"} Node` }
           };
         });
       }
@@ -164,7 +189,7 @@ export const useProjectStore = create<ProjectState>((set, get) => {
         description: project.description || get().project.description,
         entryNodeId: project.entryNodeId !== undefined ? project.entryNodeId : get().project.entryNodeId,
         scenes: project.scenes || get().project.scenes,
-        nodes: project.nodes || get().project.nodes,
+        nodes: project.nodes ? sanitizedNodes : get().project.nodes,
         connections: project.connections || get().project.connections,
         characters: project.characters ? sanitizedCharacters : get().project.characters,
         environments: project.environments ? sanitizedEnvironments : get().project.environments,
