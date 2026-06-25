@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ArcSmith API & Product Documentation</title>
+  <meta name="description" content="Official documentation and API reference for ArcSmith, the node-based branching narrative editor for game designers and AI agents.">
   
   <!-- Typography -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -100,7 +101,6 @@
       background: rgba(11, 11, 15, 0.85);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
-      border-b: 1px solid var(--border-color);
       z-index: 100;
       border-bottom: 1px solid var(--border-color);
     }
@@ -316,7 +316,7 @@
       justify-content: center;
       color: var(--primary);
       font-weight: bold;
-      shrink-0: 0;
+      flex-shrink: 0;
     }
 
     .feature-info h4 {
@@ -472,7 +472,7 @@
       display: flex;
       flex-direction: column;
       gap: 24px;
-      shrink-0: 0;
+      flex-shrink: 0;
     }
 
     .sidebar-section-title {
@@ -732,6 +732,35 @@
     .number { color: #f59e0b; }
     .comment { color: var(--text-muted); }
     .method { color: var(--cyan); }
+
+    /* Responsive Media Queries */
+    @media (max-width: 900px) {
+      .showcase-grid {
+        grid-template-columns: 1fr;
+        gap: 30px;
+      }
+      .api-columns {
+        grid-template-columns: 1fr;
+        gap: 24px;
+      }
+      .docs-layout {
+        flex-direction: column;
+      }
+      .sidebar {
+        width: 100%;
+        height: auto;
+        max-height: 280px;
+        border-right: none;
+        border-bottom: 1px solid var(--border-color);
+      }
+      #api-view {
+        flex-direction: column;
+        height: auto;
+      }
+      .docs-content-container {
+        padding: 30px 20px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -1451,7 +1480,7 @@ console.<span class="method">log</span>(characters);</code></pre>
                 <tr>
                   <td><code>:resource</code></td>
                   <td><code>characters</code> | <code>environments</code> | <code>variables</code> | <code>scenes</code> | <code>nodes</code> | <code>connections</code></td>
-                  <td>Category category.</td>
+                  <td>Target resource category.</td>
                 </tr>
                 <tr>
                   <td><code>:id</code></td>
@@ -1625,29 +1654,27 @@ console.<span class="method">log</span>(characters);</code></pre>
       document.querySelector('.docs-content-container').scrollTop = 0;
     }
 
-    // Code Tab selectors logic (cURL / JS / PowerShell)
+    // Code Tab selectors logic (cURL / JS / PowerShell) - syncs globally
     function switchCodeTab(button, tabType) {
-      const container = button.closest('.code-tabs-container');
+      // Deactivate all buttons and activate the selected type globally
+      const buttons = document.querySelectorAll('.code-tab-btn');
+      buttons.forEach(btn => {
+        const clickAttr = btn.getAttribute('onclick') || "";
+        if (clickAttr.includes("'" + tabType + "'")) {
+          btn.classList.add('active');
+        } else {
+          btn.classList.remove('active');
+        }
+      });
       
-      // Deactivate all buttons in header
-      const buttons = container.querySelectorAll('.code-tab-btn');
-      buttons.forEach(btn => btn.classList.remove('active'));
-      
-      // Activate target button
-      button.classList.add('active');
-      
-      // Hide all code snippets
-      const curls = container.querySelectorAll('.code-curl');
-      const jss = container.querySelectorAll('.code-js');
-      const pss = container.querySelectorAll('.code-ps');
-      
-      curls.forEach(c => c.style.display = 'none');
-      jss.forEach(j => j.style.display = 'none');
-      pss.forEach(p => p.style.display = 'none');
-      
-      // Show selected code snippet
-      const targetSnippet = container.querySelectorAll('.code-' + tabType);
-      targetSnippet.forEach(s => s.style.display = 'block');
+      // Toggle visibility of code blocks globally
+      const snippets = ['curl', 'js', 'ps'];
+      snippets.forEach(type => {
+        const elements = document.querySelectorAll('.code-' + type);
+        elements.forEach(el => {
+          el.style.display = type === tabType ? 'block' : 'none';
+        });
+      });
     }
   </script>
 </body>
