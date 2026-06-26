@@ -1,10 +1,16 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import { Handle, Position } from '@xyflow/react';
 import type { NodeProps } from '@xyflow/react';
 import { MessageSquare, AlignLeft, GitCommit, Split, Edit3, ArrowRight, Image as ImageIcon, MapPin } from 'lucide-react';
 import { useProjectStore } from '../store/projectStore.ts';
 import { getAssetUrl } from '../utils/assetHelper.ts';
 import type { NodeData } from '../types/project.ts';
+
+// Type guard to safely access NodeData fields from React Flow's untyped `data` prop.
+// This replaces the unsafe `data as unknown as NodeData` cast pattern. (IMPROVEMENT-05)
+function isNodeData(data: unknown): data is NodeData {
+  return typeof data === 'object' && data !== null && 'title' in data;
+}
 
 // Helper component for node headers
 const NodeHeader = ({ 
@@ -28,10 +34,20 @@ const NodeHeader = ({
 );
 
 // Dialogue Node Component
+// Uses granular store selectors to avoid re-rendering all nodes on any store
+// mutation — only subscribes to the specific character and environment it needs. (EDGE-12)
 export const DialogueNode = ({ data, selected }: NodeProps) => {
-  const store = useProjectStore();
-  const nodeData = data as unknown as NodeData;
-  const character = nodeData.characterId ? store.project.characters[nodeData.characterId] : null;
+  if (!isNodeData(data)) return null;
+  const nodeData = data;
+
+  // Granular selectors: only subscribe to the specific character/environment this node uses
+  const character = useProjectStore(
+    useCallback((s) => nodeData.characterId ? s.project.characters[nodeData.characterId] : null, [nodeData.characterId])
+  );
+  const environment = useProjectStore(
+    useCallback((s) => nodeData.environmentId ? s.project.environments[nodeData.environmentId] : null, [nodeData.environmentId])
+  );
+
   const imageUrl = getAssetUrl(nodeData.portrait || (character?.portraits && character.portraits[0]));
 
   return (
@@ -62,12 +78,10 @@ export const DialogueNode = ({ data, selected }: NodeProps) => {
         </div>
 
         {/* Environment Tag */}
-        {nodeData.environmentId && store.project.environments[nodeData.environmentId] && (
+        {environment && (
           <div className="flex items-center gap-1 text-[9px] text-muted-foreground bg-muted/40 border border-border/50 px-2 py-0.5 rounded-md w-fit">
             <MapPin className="w-2.5 h-2.5 text-primary/75" />
-            <span className="truncate max-w-[150px] font-medium">
-              {store.project.environments[nodeData.environmentId].name}
-            </span>
+            <span className="truncate max-w-[150px] font-medium">{environment.name}</span>
           </div>
         )}
 
@@ -91,10 +105,15 @@ export const DialogueNode = ({ data, selected }: NodeProps) => {
   );
 };
 
-// Monologue Node Component
+// Monologue Node Component (granular selectors — EDGE-12)
 export const MonologueNode = ({ data, selected }: NodeProps) => {
-  const store = useProjectStore();
-  const nodeData = data as unknown as NodeData;
+  if (!isNodeData(data)) return null;
+  const nodeData = data;
+
+  const environment = useProjectStore(
+    useCallback((s) => nodeData.environmentId ? s.project.environments[nodeData.environmentId] : null, [nodeData.environmentId])
+  );
+
   return (
     <div className={`w-60 rounded-xl border bg-card text-card-foreground shadow-md transition-all duration-200 relative ${
       selected ? 'border-primary shadow-[0_0_12px_rgba(99,102,241,0.3)] ring-2 ring-primary/20' : 'border-border'
@@ -114,12 +133,10 @@ export const MonologueNode = ({ data, selected }: NodeProps) => {
         </p>
 
         {/* Environment Tag */}
-        {nodeData.environmentId && store.project.environments[nodeData.environmentId] && (
+        {environment && (
           <div className="flex items-center gap-1 text-[9px] text-muted-foreground bg-muted/40 border border-border/50 px-2 py-0.5 rounded-md w-fit">
             <MapPin className="w-2.5 h-2.5 text-primary/75" />
-            <span className="truncate max-w-[150px] font-medium">
-              {store.project.environments[nodeData.environmentId].name}
-            </span>
+            <span className="truncate max-w-[150px] font-medium">{environment.name}</span>
           </div>
         )}
 
@@ -139,24 +156,37 @@ export const MonologueNode = ({ data, selected }: NodeProps) => {
   );
 };
 
-// Hub Node Component
+// Hub Node Component — true fan-out node with 3 independent output handles.
+// Previously had only one 'output' handle which made it functionally identical
+// to any other single-output node. Now has out-1, out-2, out-3 for branching. (EDGE-13)
 export const HubNode = ({ selected }: NodeProps) => {
   return (
-    <div className={`w-14 h-14 rounded-full border bg-card text-card-foreground shadow-md flex items-center justify-center transition-all duration-200 ${
+    <div className={`w-16 h-24 rounded-2xl border bg-card text-card-foreground shadow-md flex items-center justify-center transition-all duration-200 relative ${
       selected ? 'border-primary shadow-[0_0_10px_rgba(59,130,246,0.4)] ring-2 ring-primary/20' : 'border-border'
     }`}>
       <Handle type="target" position={Position.Left} id="input" className="w-3.5 h-3.5 border-2 border-node-hub bg-node-hub" />
-      <GitCommit className="w-5 h-5 text-node-hub" />
-      <Handle type="source" position={Position.Right} id="output" className="w-3.5 h-3.5 border-2 border-node-hub bg-node-hub" />
+      <div className="flex flex-col items-center gap-0.5">
+        <GitCommit className="w-5 h-5 text-node-hub" />
+        <span className="text-[8px] text-muted-foreground font-semibold uppercase tracking-wider">Hub</span>
+      </div>
+      {/* Three independent output handles for true fan-out branching */}
+      <Handle type="source" position={Position.Right} id="out-1" style={{ top: '20%' }} className="w-3 h-3 border-2 border-node-hub bg-node-hub" />
+      <Handle type="source" position={Position.Right} id="out-2" style={{ top: '50%' }} className="w-3 h-3 border-2 border-node-hub bg-node-hub" />
+      <Handle type="source" position={Position.Right} id="out-3" style={{ top: '80%' }} className="w-3 h-3 border-2 border-node-hub bg-node-hub" />
     </div>
   );
 };
 
 // Condition Node Component
+// Fixed True/False handle positioning to use absolute pixel offsets within the node
+// rather than top-% percentages that shift on variable-height content. (EDGE-14)
 export const ConditionNode = ({ data, selected }: NodeProps) => {
-  const store = useProjectStore();
-  const nodeData = data as unknown as NodeData;
-  const variable = nodeData.variableId ? store.project.variables[nodeData.variableId] : null;
+  if (!isNodeData(data)) return null;
+  const nodeData = data;
+
+  const variable = useProjectStore(
+    useCallback((s) => nodeData.variableId ? s.project.variables[nodeData.variableId] : null, [nodeData.variableId])
+  );
 
   return (
     <div className={`w-56 rounded-xl border bg-card text-card-foreground shadow-md transition-all duration-200 relative ${
@@ -181,26 +211,25 @@ export const ConditionNode = ({ data, selected }: NodeProps) => {
         )}
       </div>
 
-      {/* Outgoing True / False ports */}
-      <div className="flex flex-col items-end px-3 pb-3 text-[10px] text-muted-foreground gap-2 relative">
-        <div className="flex items-center pr-2 h-4">
-          <span>True</span>
+      {/* Outgoing True / False ports — use flexbox rows so handles track their label's
+          vertical position rather than relying on arbitrary % offsets (EDGE-14) */}
+      <div className="flex flex-col items-end px-3 pb-3 text-[10px] text-muted-foreground gap-3">
+        <div className="flex items-center gap-2 relative pr-2">
+          <span className="text-node-condition font-semibold">True</span>
           <Handle 
             type="source" 
             position={Position.Right} 
-            id="true" 
-            style={{ top: '24%' }}
-            className="w-3.5 h-3.5 border-2 border-node-condition bg-node-condition" 
+            id="true"
+            className="w-3.5 h-3.5 border-2 border-node-condition bg-node-condition !relative !transform-none !inset-auto" 
           />
         </div>
-        <div className="flex items-center pr-2 h-4">
-          <span>False</span>
+        <div className="flex items-center gap-2 relative pr-2">
+          <span className="text-node-set font-semibold">False</span>
           <Handle 
             type="source" 
             position={Position.Right} 
-            id="false" 
-            style={{ top: '76%' }}
-            className="w-3.5 h-3.5 border-2 border-node-set bg-node-set" 
+            id="false"
+            className="w-3.5 h-3.5 border-2 border-node-set bg-node-set !relative !transform-none !inset-auto" 
           />
         </div>
       </div>
@@ -208,11 +237,14 @@ export const ConditionNode = ({ data, selected }: NodeProps) => {
   );
 };
 
-// Set Node Component
+// Set Node Component (granular selectors — EDGE-12)
 export const SetNode = ({ data, selected }: NodeProps) => {
-  const store = useProjectStore();
-  const nodeData = data as unknown as NodeData;
-  const variable = nodeData.variableId ? store.project.variables[nodeData.variableId] : null;
+  if (!isNodeData(data)) return null;
+  const nodeData = data;
+
+  const variable = useProjectStore(
+    useCallback((s) => nodeData.variableId ? s.project.variables[nodeData.variableId] : null, [nodeData.variableId])
+  );
 
   return (
     <div className={`w-52 rounded-xl border bg-card text-card-foreground shadow-md transition-all duration-200 relative ${
@@ -242,11 +274,14 @@ export const SetNode = ({ data, selected }: NodeProps) => {
   );
 };
 
-// Jump Node Component
+// Jump Node Component (granular selectors — EDGE-12)
 export const JumpNode = ({ data, selected }: NodeProps) => {
-  const store = useProjectStore();
-  const nodeData = data as unknown as NodeData;
-  const targetScene = nodeData.targetSceneId ? store.project.scenes[nodeData.targetSceneId] : null;
+  if (!isNodeData(data)) return null;
+  const nodeData = data;
+
+  const targetScene = useProjectStore(
+    useCallback((s) => nodeData.targetSceneId ? s.project.scenes[nodeData.targetSceneId] : null, [nodeData.targetSceneId])
+  );
 
   return (
     <div className={`w-48 rounded-xl border bg-card text-card-foreground shadow-md transition-all duration-200 relative ${
@@ -268,7 +303,7 @@ export const JumpNode = ({ data, selected }: NodeProps) => {
         </div>
       </div>
       
-      {/* Jump Nodes do not have source handles as they break flow locally and teleport elsewhere */}
+      {/* Jump Nodes intentionally have no source handle — they terminate local flow */}
     </div>
   );
 };

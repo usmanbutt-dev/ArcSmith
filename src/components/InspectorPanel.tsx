@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useProjectStore } from '../store/projectStore.ts';
 import type { 
   VariableType
@@ -53,13 +53,68 @@ export default function InspectorPanel() {
   const [editingEnvId, setEditingEnvId] = useState<string | null>(null);
   const [editEnvName, setEditEnvName] = useState('');
 
+  // Controlled metadata input state replacing document.getElementById (BUG-06)
+  const [newCharPropKey, setNewCharPropKey] = useState<Record<string, string>>({});
+  const [newCharPropVal, setNewCharPropVal] = useState<Record<string, string>>({});
+  const [newEnvPropKey, setNewEnvPropKey] = useState<Record<string, string>>({});
+  const [newEnvPropVal, setNewEnvPropVal] = useState<Record<string, string>>({});
+
+  // Inline error toast state replacing alert() calls (EDGE-17)
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const errorTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const showError = useCallback((msg: string) => {
+    setErrorMsg(msg);
+    if (errorTimerRef.current) clearTimeout(errorTimerRef.current);
+    errorTimerRef.current = setTimeout(() => setErrorMsg(null), 3500);
+  }, []);
+
+  // Local text states for node fields — committed onBlur to avoid per-keystroke undo (EDGE-16)
+  const [localNodeTitle, setLocalNodeTitle] = useState('');
+  const [localNodeText, setLocalNodeText] = useState('');
+  const [localProjectTitle, setLocalProjectTitle] = useState(store.project.title);
+  const [localProjectDesc, setLocalProjectDesc] = useState(store.project.description);
+  // Environment description local state keyed by env ID (EDGE-18)
+  const [localEnvDesc, setLocalEnvDesc] = useState<Record<string, string>>({});
+
   const selectedNode = store.selectedNodeId ? store.project.nodes[store.selectedNodeId] : null;
 
-  // Auto-switch to active node tab when a node is selected on the canvas
-  React.useEffect(() => {
+  // Sync local node text states when a different node is selected (EDGE-16)
+  const prevSelectedNodeIdRef = useRef<string | null>(null);
+  useEffect(() => {
     if (selectedNode) {
+      setLocalNodeTitle(selectedNode.data.title ?? '');
+      setLocalNodeText(selectedNode.data.text ?? '');
+    }
+  }, [selectedNode?.id]);
+
+  // Sync project title/desc from store (e.g. when updated via API) (EDGE-16)
+  useEffect(() => {
+    setLocalProjectTitle(store.project.title);
+    setLocalProjectDesc(store.project.description);
+  }, [store.project.title, store.project.description]);
+
+  // Sync environment description local states (EDGE-18)
+  useEffect(() => {
+    const descs: Record<string, string> = {};
+    Object.values(store.project.environments || {}).forEach(env => {
+      // Only initialise if not already in local state (preserves in-progress edits)
+      if (!(env.id in localEnvDesc)) {
+        descs[env.id] = env.description;
+      }
+    });
+    if (Object.keys(descs).length > 0) {
+      setLocalEnvDesc(prev => ({ ...descs, ...prev }));
+    }
+  }, [Object.keys(store.project.environments || {}).join(',')]);
+
+  // Auto-switch to node tab only when transitioning from NO selection to a selection.
+  // This prevents tab-switching when a user intentionally navigates to Characters/Variables
+  // tab while a node is already selected. (IMPROVEMENT-06)
+  useEffect(() => {
+    if (selectedNode && prevSelectedNodeIdRef.current === null) {
       setActiveTab('active-node');
     }
+    prevSelectedNodeIdRef.current = store.selectedNodeId;
   }, [store.selectedNodeId]);
 
   const handleImportAsset = async () => {
@@ -73,7 +128,7 @@ export default function InspectorPanel() {
     if (success) {
       setNewCharName('');
     } else {
-      alert("A character with this name already exists!");
+      showError("A character with this name already exists!");
     }
   };
 
@@ -88,7 +143,7 @@ export default function InspectorPanel() {
     if (success) {
       setEditingCharId(null);
     } else {
-      alert("A character with this name already exists!");
+      showError("A character with this name already exists!");
     }
   };
 
@@ -99,7 +154,7 @@ export default function InspectorPanel() {
     if (success) {
       setNewEnvName('');
     } else {
-      alert("An environment with this name already exists!");
+      showError("An environment with this name already exists!");
     }
   };
 
@@ -116,7 +171,7 @@ export default function InspectorPanel() {
       if (success) {
         setEditingEnvId(null);
       } else {
-        alert("An environment with this name already exists!");
+        showError("An environment with this name already exists!");
       }
     }
   };
@@ -134,7 +189,7 @@ export default function InspectorPanel() {
       setNewVarName('');
       setNewVarVal('false');
     } else {
-      alert("A variable with this name already exists!");
+      showError("A variable with this name already exists!");
     }
   };
 
@@ -156,7 +211,7 @@ export default function InspectorPanel() {
     if (success) {
       setEditingVarId(null);
     } else {
-      alert("A variable with this name already exists!");
+      showError("A variable with this name already exists!");
     }
   };
 
@@ -167,7 +222,7 @@ export default function InspectorPanel() {
     if (success) {
       setNewSceneName('');
     } else {
-      alert("A scene with this name already exists!");
+      showError("A scene with this name already exists!");
     }
   };
 
@@ -183,16 +238,34 @@ export default function InspectorPanel() {
     if (success) {
       setEditingSceneId(null);
     } else {
-      alert("A scene with this name already exists!");
+      showError("A scene with this name already exists!");
     }
   };
 
-  const activeNodeVar = (selectedNode && selectedNode.data.variableId) 
-    ? store.project.variables[selectedNode.data.variableId] 
+  // Detect if the selected node has a variableId pointing to a deleted variable (BUG-07)
+  const hasStaleVariableRef = selectedNode?.data.variableId
+    ? !store.project.variables[selectedNode.data.variableId]
+    : false;
+  const activeNodeVar = (selectedNode && selectedNode.data.variableId && !hasStaleVariableRef)
+    ? store.project.variables[selectedNode.data.variableId]
     : null;
+
+  // Image-extension filter for asset selectors (EDGE-20)
+  const IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'svg'];
+  const imageAssets = store.project.assets.filter(a => {
+    const ext = a.split('.').pop()?.toLowerCase() ?? '';
+    return IMAGE_EXTENSIONS.includes(ext);
+  });
 
   return (
     <div className="inspector-panel w-80 border-l border-border bg-card text-card-foreground flex flex-col h-full select-none shadow-[-4px_0_20px_rgba(0,0,0,0.03)] dark:shadow-none">
+      {/* Inline error toast — replaces alert() (EDGE-17) */}
+      {errorMsg && (
+        <div className="mx-4 mt-3 px-3 py-2 rounded-lg bg-destructive/15 border border-destructive/30 text-destructive text-xs font-medium flex items-center gap-2 animate-pulse">
+          <X className="w-3.5 h-3.5 shrink-0" />
+          {errorMsg}
+        </div>
+      )}
       {/* Tabs Headers */}
       <div className="flex border-b border-border bg-muted/65 overflow-x-auto shrink-0 scrollbar-none">
         {(
@@ -241,13 +314,14 @@ export default function InspectorPanel() {
                   </button>
                 </div>
 
-                {/* Node Title */}
+                {/* Node Title — local state + onBlur to avoid per-keystroke undo entries (EDGE-16) */}
                 <div className="space-y-1">
                   <label className="text-[10px] font-bold text-muted-foreground uppercase">Node Title</label>
                   <input
                     type="text"
-                    value={selectedNode.data.title}
-                    onChange={(e) => store.updateNodeData(selectedNode.id, { title: e.target.value })}
+                    value={localNodeTitle}
+                    onChange={(e) => setLocalNodeTitle(e.target.value)}
+                    onBlur={() => store.updateNodeData(selectedNode.id, { title: localNodeTitle })}
                     className="w-full bg-input-bg border border-border rounded-lg px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                   />
                 </div>
@@ -258,8 +332,9 @@ export default function InspectorPanel() {
                     <label className="text-[10px] font-bold text-muted-foreground uppercase">Dialogue Text</label>
                     <textarea
                       rows={4}
-                      value={selectedNode.data.text || ''}
-                      onChange={(e) => store.updateNodeData(selectedNode.id, { text: e.target.value })}
+                      value={localNodeText}
+                      onChange={(e) => setLocalNodeText(e.target.value)}
+                      onBlur={() => store.updateNodeData(selectedNode.id, { text: localNodeText })}
                       placeholder="Write dialogue line here..."
                       className="w-full bg-input-bg border border-border rounded-lg px-3 py-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary resize-none leading-relaxed"
                     />
@@ -350,6 +425,13 @@ export default function InspectorPanel() {
                       </select>
                     </div>
 
+                    {/* Stale variable warning: show if variableId is set but variable was deleted (BUG-07) */}
+                    {hasStaleVariableRef && (
+                      <div className="flex items-center gap-1.5 p-2 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-600 text-[10px] font-medium">
+                        <span>⚠</span>
+                        <span>Referenced variable was deleted. Please re-select a variable.</span>
+                      </div>
+                    )}
                     {activeNodeVar && (
                       <div className="grid grid-cols-2 gap-2 animate-fadeIn">
                         <div className="space-y-1">
@@ -524,25 +606,25 @@ export default function InspectorPanel() {
                   </div>
                 )}
 
-                {/* --- Storyboard / Node Attachment --- */}
-                {selectedNode.type !== 'jump' && selectedNode.type !== 'hub' && (
-                  <div className="space-y-1 pt-2 border-t border-border/50">
-                    <label className="text-[10px] font-bold text-muted-foreground uppercase flex items-center gap-1">
-                      <ImageIcon className="w-3.5 h-3.5" /> Storyboard Image
-                    </label>
-                    <select
-                      value={selectedNode.data.imageAttachment || ''}
-                      onChange={(e) => store.updateNodeData(selectedNode.id, { imageAttachment: e.target.value || undefined })}
-                      className="w-full bg-input-bg border border-border rounded-lg px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-                    >
-                      <option value="">Attach Image...</option>
-                      {store.project.assets.map((asset) => {
-                        const name = asset.split('/').pop() || asset;
-                        return <option key={asset} value={asset}>{name}</option>;
-                      })}
-                    </select>
-                  </div>
-                )}
+                  {/* --- Storyboard / Node Attachment — image-only assets (EDGE-20) --- */}
+                  {selectedNode.type !== 'jump' && selectedNode.type !== 'hub' && (
+                    <div className="space-y-1 pt-2 border-t border-border/50">
+                      <label className="text-[10px] font-bold text-muted-foreground uppercase flex items-center gap-1">
+                        <ImageIcon className="w-3.5 h-3.5" /> Storyboard Image
+                      </label>
+                      <select
+                        value={selectedNode.data.imageAttachment || ''}
+                        onChange={(e) => store.updateNodeData(selectedNode.id, { imageAttachment: e.target.value || undefined })}
+                        className="w-full bg-input-bg border border-border rounded-lg px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                      >
+                        <option value="">Attach Image...</option>
+                        {imageAssets.map((asset) => {
+                          const name = asset.split('/').pop() || asset;
+                          return <option key={asset} value={asset}>{name}</option>;
+                        })}
+                      </select>
+                    </div>
+                  )}
 
                 {/* Set Entry Point */}
                 <div className="pt-3 border-t border-border/50">
@@ -590,8 +672,9 @@ export default function InspectorPanel() {
               <label className="text-[10px] font-bold text-muted-foreground uppercase">Project Title</label>
               <input
                 type="text"
-                value={store.project.title}
-                onChange={(e) => store.updateProjectMeta(e.target.value, store.project.description)}
+                value={localProjectTitle}
+                onChange={(e) => setLocalProjectTitle(e.target.value)}
+                onBlur={() => store.updateProjectMeta(localProjectTitle, store.project.description)}
                 className="w-full bg-input-bg border border-border rounded-lg px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
               />
             </div>
@@ -600,8 +683,9 @@ export default function InspectorPanel() {
               <label className="text-[10px] font-bold text-muted-foreground uppercase">Description</label>
               <textarea
                 rows={4}
-                value={store.project.description}
-                onChange={(e) => store.updateProjectMeta(store.project.title, e.target.value)}
+                value={localProjectDesc}
+                onChange={(e) => setLocalProjectDesc(e.target.value)}
+                onBlur={() => store.updateProjectMeta(store.project.title, localProjectDesc)}
                 className="w-full bg-input-bg border border-border rounded-lg px-3 py-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary resize-none leading-relaxed"
               />
             </div>
@@ -645,13 +729,14 @@ export default function InspectorPanel() {
               <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Story Scenes</span>
             </div>
 
-            {/* Create Scene */}
+            {/* Create Scene — Enter key submits (EDGE-19) */}
             <div className="flex gap-2">
               <input
                 type="text"
                 placeholder="New scene..."
                 value={newSceneName}
                 onChange={(e) => setNewSceneName(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && addScene()}
                 className="flex-1 min-w-0 bg-input-bg border border-border rounded-lg px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
               />
               <input 
@@ -760,13 +845,14 @@ export default function InspectorPanel() {
               <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Character Cast</span>
             </div>
 
-            {/* Create Character */}
+            {/* Create Character — Enter key submits (EDGE-19) */}
             <div className="flex gap-2">
               <input
                 type="text"
                 placeholder="Character name..."
                 value={newCharName}
                 onChange={(e) => setNewCharName(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && addCharacter()}
                 className="flex-1 min-w-0 bg-input-bg border border-border rounded-lg px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
               />
               <button 
@@ -856,7 +942,7 @@ export default function InspectorPanel() {
                           })}
                         </div>
                         
-                        {/* Add Portrait to character */}
+                        {/* Add Portrait to character — image-only assets (EDGE-20) */}
                         <select
                           value=""
                           onChange={(e) => {
@@ -868,7 +954,7 @@ export default function InspectorPanel() {
                           className="w-full bg-input-bg border border-border rounded-lg px-2 py-1 text-[10px] text-muted-foreground mt-1"
                         >
                           <option value="">+ Bind Portrait Asset...</option>
-                          {store.project.assets.map((asset) => {
+                          {imageAssets.map((asset) => {
                             const name = asset.split('/').pop() || asset;
                             return <option key={asset} value={asset}>{name}</option>;
                           })}
@@ -898,31 +984,31 @@ export default function InspectorPanel() {
                           ))}
                         </div>
 
-                        {/* Add metadata field */}
+                        {/* Add metadata field — controlled React state, no document.getElementById (BUG-06) */}
                         <div className="flex gap-1.5 pt-0.5">
                           <input 
                             type="text" 
                             placeholder="Key" 
-                            id={`char-prop-key-${char.id}`}
+                            value={newCharPropKey[char.id] ?? ''}
+                            onChange={(e) => setNewCharPropKey(prev => ({ ...prev, [char.id]: e.target.value }))}
                             className="w-1/2 bg-input-bg border border-border rounded px-2 py-1 text-[10px]"
                           />
                           <input 
                             type="text" 
                             placeholder="Val" 
-                            id={`char-prop-val-${char.id}`}
+                            value={newCharPropVal[char.id] ?? ''}
+                            onChange={(e) => setNewCharPropVal(prev => ({ ...prev, [char.id]: e.target.value }))}
                             className="w-1/2 bg-input-bg border border-border rounded px-2 py-1 text-[10px]"
                           />
                           <button
                             onClick={() => {
-                              const keyEl = document.getElementById(`char-prop-key-${char.id}`) as HTMLInputElement;
-                              const valEl = document.getElementById(`char-prop-val-${char.id}`) as HTMLInputElement;
-                              const key = keyEl?.value.trim();
-                              const val = valEl?.value.trim();
+                              const key = (newCharPropKey[char.id] ?? '').trim();
+                              const val = (newCharPropVal[char.id] ?? '').trim();
                               if (key && val) {
                                 const nextProps = { ...char.customProperties, [key]: val };
                                 store.updateCharacter(char.id, char.name, char.portraits, nextProps);
-                                if (keyEl) keyEl.value = '';
-                                if (valEl) valEl.value = '';
+                                setNewCharPropKey(prev => ({ ...prev, [char.id]: '' }));
+                                setNewCharPropVal(prev => ({ ...prev, [char.id]: '' }));
                               }
                             }}
                             className="p-1.5 rounded-md bg-primary text-primary-foreground hover:opacity-90 transition-opacity flex items-center justify-center cursor-pointer shrink-0"
@@ -946,13 +1032,14 @@ export default function InspectorPanel() {
               <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Environments</span>
             </div>
 
-            {/* Create Environment */}
+            {/* Create Environment — Enter key submits (EDGE-19) */}
             <div className="flex gap-2">
               <input
                 type="text"
                 placeholder="Environment name..."
                 value={newEnvName}
                 onChange={(e) => setNewEnvName(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && addEnvironment()}
                 className="flex-1 min-w-0 bg-input-bg border border-border rounded-lg px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
               />
               <button 
@@ -1017,13 +1104,14 @@ export default function InspectorPanel() {
                         </div>
                       </div>
 
-                      {/* Description Editor */}
+                      {/* Description Editor — local state + onBlur prevents per-keystroke undo entries (EDGE-18) */}
                       <div className="space-y-0.5">
                         <label className="text-[8px] font-bold text-muted-foreground uppercase block">Description</label>
                         <textarea
                           rows={2}
-                          value={env.description}
-                          onChange={(e) => store.updateEnvironment(env.id, env.name, e.target.value, env.imagePath, env.customProperties)}
+                          value={localEnvDesc[env.id] ?? env.description}
+                          onChange={(e) => setLocalEnvDesc(prev => ({ ...prev, [env.id]: e.target.value }))}
+                          onBlur={() => store.updateEnvironment(env.id, env.name, localEnvDesc[env.id] ?? env.description, env.imagePath, env.customProperties)}
                           placeholder="e.g. Throne room of the emperor..."
                           className="w-full bg-input-bg border border-border rounded px-2 py-1 text-[10px] text-foreground focus:outline-none focus:ring-1 focus:ring-primary resize-none leading-normal"
                         />
@@ -1090,31 +1178,31 @@ export default function InspectorPanel() {
                           ))}
                         </div>
 
-                        {/* Add metadata field */}
+                        {/* Add metadata field — controlled React state, no document.getElementById (BUG-06) */}
                         <div className="flex gap-1.5 pt-0.5">
                           <input 
                             type="text" 
                             placeholder="Key" 
-                            id={`env-prop-key-${env.id}`}
+                            value={newEnvPropKey[env.id] ?? ''}
+                            onChange={(e) => setNewEnvPropKey(prev => ({ ...prev, [env.id]: e.target.value }))}
                             className="w-1/2 bg-input-bg border border-border rounded px-2 py-1 text-[10px]"
                           />
                           <input 
                             type="text" 
                             placeholder="Val" 
-                            id={`env-prop-val-${env.id}`}
+                            value={newEnvPropVal[env.id] ?? ''}
+                            onChange={(e) => setNewEnvPropVal(prev => ({ ...prev, [env.id]: e.target.value }))}
                             className="w-1/2 bg-input-bg border border-border rounded px-2 py-1 text-[10px]"
                           />
                           <button
                             onClick={() => {
-                              const keyEl = document.getElementById(`env-prop-key-${env.id}`) as HTMLInputElement;
-                              const valEl = document.getElementById(`env-prop-val-${env.id}`) as HTMLInputElement;
-                              const key = keyEl?.value.trim();
-                              const val = valEl?.value.trim();
+                              const key = (newEnvPropKey[env.id] ?? '').trim();
+                              const val = (newEnvPropVal[env.id] ?? '').trim();
                               if (key && val) {
                                 const nextProps = { ...env.customProperties, [key]: val };
                                 store.updateEnvironment(env.id, env.name, env.description, env.imagePath, nextProps);
-                                if (keyEl) keyEl.value = '';
-                                if (valEl) valEl.value = '';
+                                setNewEnvPropKey(prev => ({ ...prev, [env.id]: '' }));
+                                setNewEnvPropVal(prev => ({ ...prev, [env.id]: '' }));
                               }
                             }}
                             className="p-1.5 rounded-md bg-primary text-primary-foreground hover:opacity-90 transition-opacity flex items-center justify-center cursor-pointer shrink-0"
@@ -1173,6 +1261,7 @@ export default function InspectorPanel() {
                   placeholder="Initial value..."
                   value={newVarVal}
                   onChange={(e) => setNewVarVal(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && addVariable()}
                   className="flex-1 bg-input-bg border border-border rounded-lg px-2.5 py-1 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                 />
                 <button 

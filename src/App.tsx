@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { ReactFlowProvider } from '@xyflow/react';
 import { useTheme } from './hooks/useTheme';
 import { useProjectStore } from './store/projectStore.ts';
@@ -21,10 +21,17 @@ function App() {
     let unlistenFn: (() => void) | null = null;
     let unlistenActionFn: (() => void) | null = null;
 
+    // Flag to suppress the echo-back sync when the store update was triggered
+    // by an incoming API event (RACE-01: prevents write-back loop)
+    const isApiUpdate = { current: false };
+    let syncDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+
     // Listen for project updates received via Rust TCP REST API
     listen<string>('load_project_api', (event) => {
       try {
         const parsed = JSON.parse(event.payload);
+        // Mark next store mutation as API-originated so we skip the echo-sync
+        isApiUpdate.current = true;
         store.loadProjectFromApi(parsed);
       } catch (e) {
         console.error("[ArcSmith API] Failed to parse API-received project payload:", e);
@@ -55,15 +62,29 @@ function App() {
     invoke('sync_project_state', { projectJson: JSON.stringify(store.project) })
       .catch(err => console.error("[ArcSmith API] Initial sync failed:", err));
 
-    // Subscribe to store updates to notify Rust backend Mutex
-    const unsubStore = useProjectStore.subscribe((state) => {
-      invoke('sync_project_state', { projectJson: JSON.stringify(state.project) })
-        .catch(err => console.error("[ArcSmith API] State sync failed:", err));
+    // Subscribe to store updates to notify Rust backend Mutex.
+    // Uses a debounce to prevent flooding Tauri IPC during rapid updates like
+    // node dragging (IMPROVEMENT-03). Echo-back from API events is suppressed
+    // via the isApiUpdate flag (RACE-01).
+    const unsubStore = useProjectStore.subscribe(() => {
+      if (isApiUpdate.current) {
+        // Skip exactly one sync cycle — the API-triggered store mutation
+        isApiUpdate.current = false;
+        return;
+      }
+      // Debounce: coalesce rapid successive updates into a single IPC call
+      if (syncDebounceTimer) clearTimeout(syncDebounceTimer);
+      syncDebounceTimer = setTimeout(() => {
+        const currentProject = useProjectStore.getState().project;
+        invoke('sync_project_state', { projectJson: JSON.stringify(currentProject) })
+          .catch(err => console.error("[ArcSmith API] State sync failed:", err));
+      }, 50);
     });
 
     return () => {
       if (unlistenFn) unlistenFn();
       if (unlistenActionFn) unlistenActionFn();
+      if (syncDebounceTimer) clearTimeout(syncDebounceTimer);
       unsubStore();
     };
   }, []);

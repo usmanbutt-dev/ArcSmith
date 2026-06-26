@@ -18,9 +18,26 @@ async function getTauriModules() {
 // Global variable to keep track of the current project file path
 let currentFilePath: string | null = null;
 
+// Re-entrancy guard to prevent concurrent saves from racing (RACE-02)
+let isSaving = false;
+
 export const getCurrentFilePath = () => currentFilePath;
 
 export async function saveProject(saveAs = false): Promise<boolean> {
+  // Prevent concurrent save calls from racing on the same file (RACE-02)
+  if (isSaving) {
+    console.warn('[ArcSmith] saveProject() called while a save is already in progress. Skipping.');
+    return false;
+  }
+  isSaving = true;
+  try {
+    return await _doSaveProject(saveAs);
+  } finally {
+    isSaving = false;
+  }
+}
+
+async function _doSaveProject(saveAs = false): Promise<boolean> {
   const store = useProjectStore.getState();
   const data = JSON.stringify(store.project, null, 2);
 
@@ -90,13 +107,13 @@ export async function loadProject(fileBlob?: Blob): Promise<boolean> {
       const content = await tauri.fs.readTextFile(selected);
       const parsed = JSON.parse(content) as ProjectData;
       
-      // Validate schema
-      if (parsed.scenes && parsed.nodes && parsed.characters && parsed.variables) {
+      // Validate schema — environments is included (EDGE-23)
+      if (parsed.scenes && parsed.nodes && parsed.characters && parsed.variables && parsed.environments !== undefined) {
         store.loadProject(parsed);
-        currentFilePath = selected;
+        currentFilePath = selected; // Update currentFilePath on load for correct asset resolution (EDGE-24)
         return true;
       } else {
-        alert("Invalid project format: Missing core structure keys.");
+        alert("Invalid project format: Missing core structure keys (scenes, nodes, characters, variables, environments).");
         return false;
       }
     } catch (err) {
@@ -105,14 +122,14 @@ export async function loadProject(fileBlob?: Blob): Promise<boolean> {
       return false;
     }
   } else if (fileBlob) {
-    // Fallback: Browser FileReader loading
+    // Browser FileReader loading path
     return new Promise((resolve) => {
       const reader = new FileReader();
       reader.onload = (e) => {
         try {
           const content = e.target?.result as string;
           const parsed = JSON.parse(content) as ProjectData;
-          if (parsed.scenes && parsed.nodes && parsed.characters && parsed.variables) {
+          if (parsed.scenes && parsed.nodes && parsed.characters && parsed.variables && parsed.environments !== undefined) {
             store.loadProject(parsed);
             resolve(true);
           } else {
@@ -126,8 +143,28 @@ export async function loadProject(fileBlob?: Blob): Promise<boolean> {
       };
       reader.readAsText(fileBlob);
     });
+  } else {
+    // Browser fallback: open a hidden <input type="file"> picker (IMPROVEMENT-07)
+    return new Promise((resolve) => {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = '.arcsmith,.json';
+      input.style.display = 'none';
+      document.body.appendChild(input);
+      input.onchange = async () => {
+        const file = input.files?.[0];
+        document.body.removeChild(input);
+        if (!file) { resolve(false); return; }
+        const result = await loadProject(file);
+        resolve(result);
+      };
+      input.oncancel = () => {
+        document.body.removeChild(input);
+        resolve(false);
+      };
+      input.click();
+    });
   }
-  return false;
 }
 
 export async function importAsset(): Promise<string | null> {
@@ -166,11 +203,31 @@ export async function importAsset(): Promise<string | null> {
 
       const destPath = await tauri.path.join(assetsDir, fileName);
       
+      // Check for filename collision and append numeric suffix if needed (EDGE-22)
+      let finalDestPath = destPath;
+      let finalFileName = fileName;
+      const extDot = fileName.lastIndexOf('.');
+      const baseName = extDot !== -1 ? fileName.substring(0, extDot) : fileName;
+      const ext = extDot !== -1 ? fileName.substring(extDot) : '';
+      let collisionCount = 1;
+      while (true) {
+        try {
+          await tauri.fs.stat(finalDestPath);
+          // File exists — try next suffix
+          finalFileName = `${baseName}_${collisionCount}${ext}`;
+          finalDestPath = await tauri.path.join(assetsDir, finalFileName);
+          collisionCount++;
+        } catch {
+          // stat threw (file does not exist) — safe to use this path
+          break;
+        }
+      }
+      
       // Copy asset file natively
-      await tauri.fs.copyFile(selected, destPath);
+      await tauri.fs.copyFile(selected, finalDestPath);
 
       // Register the asset using relative pathing
-      const relativePath = `assets/${fileName}`;
+      const relativePath = `assets/${finalFileName}`;
       store.addAsset(relativePath);
       return relativePath;
     } catch (err) {

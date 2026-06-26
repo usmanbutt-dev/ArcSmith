@@ -18,16 +18,17 @@ export function getAssetUrl(relativePath: string | undefined): string | undefine
     return relativePath;
   }
 
-  // If in Tauri, resolve the absolute local path and convert it into a secure webview URL
+  // If in Tauri, resolve the absolute local path and convert to a secure webview URL
   if (isTauri()) {
     const projectPath = getCurrentFilePath();
     if (projectPath) {
-      // Normalize to forward slashes for robust cross-platform string manipulation
+      // Normalize BOTH paths to forward slashes before any manipulation (EDGE-25 fix)
       const normalizedProjectPath = projectPath.replace(/\\/g, '/');
       const lastSlash = normalizedProjectPath.lastIndexOf('/');
-      const projectDir = lastSlash !== -1 ? projectPath.substring(0, lastSlash) : '';
+      const projectDir = lastSlash !== -1 ? normalizedProjectPath.substring(0, lastSlash) : '';
       
       const cleanRelative = relativePath.replace(/\\/g, '/');
+      // Construct path using the fully normalised projectDir (no mixed slashes on Windows)
       const absolutePath = `${projectDir}/${cleanRelative}`;
       return convertFileSrc(absolutePath);
     }

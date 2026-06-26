@@ -1,9 +1,28 @@
 use std::net::TcpListener;
 use std::io::{Read, Write};
 use std::sync::{Arc, Mutex};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use tauri::{AppHandle, Emitter, Manager};
 
-// In-memory project state manager
+// Maximum allowed HTTP body size: 20 MB (EDGE-03)
+const MAX_BODY_SIZE: usize = 20 * 1024 * 1024;
+// Maximum concurrent request handler threads (BUG-01)
+const MAX_CONNECTIONS: usize = 32;
+
+// Global monotonic counter for collision-safe ID generation (EDGE-01)
+static ID_COUNTER: AtomicU64 = AtomicU64::new(0);
+
+// RAII guard: decrements the active connection counter when a handler thread exits
+// for any reason (normal return, panic, early return). Ensures the counter is
+// always decremented regardless of which return path is taken. (BUG-01)
+struct ConnectionGuard(Arc<AtomicUsize>);
+impl Drop for ConnectionGuard {
+  fn drop(&mut self) {
+    self.0.fetch_sub(1, Ordering::SeqCst);
+  }
+}
+
+// In-memory project state shared between Tauri commands and the API server thread
 pub struct ApiState {
   pub project_json: Arc<Mutex<String>>,
 }
@@ -16,7 +35,7 @@ fn sync_project_state(state: tauri::State<'_, ApiState>, project_json: String) {
   }
 }
 
-// Helper to parse project JSON from cache
+// Helper to parse project JSON from the shared cache
 fn get_project_value(project_json: &Arc<Mutex<String>>) -> Option<serde_json::Value> {
   if let Ok(lock) = project_json.lock() {
     serde_json::from_str(&lock).ok()
@@ -25,7 +44,7 @@ fn get_project_value(project_json: &Arc<Mutex<String>>) -> Option<serde_json::Va
   }
 }
 
-// Helper to save project JSON back to cache and notify frontend
+// Helper to save project JSON back to cache and notify frontend via Tauri event
 fn save_project_value(project_json: &Arc<Mutex<String>>, handle: &AppHandle, val: &serde_json::Value) -> Result<(), String> {
   let serialized = serde_json::to_string(val).map_err(|e| e.to_string())?;
   if let Ok(mut lock) = project_json.lock() {
@@ -35,13 +54,18 @@ fn save_project_value(project_json: &Arc<Mutex<String>>, handle: &AppHandle, val
   Ok(())
 }
 
-// Helper to generate a unique short ID in hex using system nanoseconds
+// Generate a unique short ID using nanoseconds + monotonic counter.
+// The counter suffix prevents collisions when multiple IDs are generated within
+// the same nanosecond (e.g. under rapid burst API writes). (EDGE-01)
 fn generate_id() -> String {
   use std::time::SystemTime;
-  let duration = SystemTime::now()
+  let nanos = SystemTime::now()
     .duration_since(SystemTime::UNIX_EPOCH)
-    .unwrap_or_default();
-  format!("{:x}", duration.as_nanos())
+    .unwrap_or_default()
+    .as_nanos();
+  let counter = ID_COUNTER.fetch_add(1, Ordering::SeqCst);
+  // Lower 16 bits of counter keeps IDs compact while guaranteeing uniqueness
+  format!("{:x}{:04x}", nanos, counter & 0xFFFF)
 }
 
 // Helper to construct a standard HTTP JSON response
@@ -55,7 +79,9 @@ fn json_response(cors: &str, status_code: &str, body: &str) -> String {
   )
 }
 
-// Read full HTTP request payload, parsing Content-Length for large project JSON payloads
+// Read full HTTP request payload using byte-level header boundary detection.
+// This is correct regardless of UTF-8 multi-byte characters in header values,
+// because header boundaries (\r\n\r\n / \n\n) are always pure ASCII bytes. (EDGE-02)
 fn read_full_request(stream: &mut std::net::TcpStream) -> Result<Vec<u8>, std::io::Error> {
   let mut buffer = Vec::new();
   let mut temp_buf = [0; 4096];
@@ -67,27 +93,42 @@ fn read_full_request(stream: &mut std::net::TcpStream) -> Result<Vec<u8>, std::i
   }
   buffer.extend_from_slice(&temp_buf[..n]);
 
-  let req_str = String::from_utf8_lossy(&buffer);
-  let mut content_length = 0;
-  
-  // Search for Content-Length header
-  for line in req_str.lines() {
-    if line.to_lowercase().starts_with("content-length:") {
-      if let Some(len_str) = line.split(':').nth(1) {
-        if let Ok(len) = len_str.trim().parse::<usize>() {
-          content_length = len;
+  // Parse Content-Length header (headers are guaranteed ASCII, lossy is safe here)
+  let mut content_length: usize = 0;
+  {
+    let header_str = String::from_utf8_lossy(&buffer);
+    for line in header_str.lines() {
+      if line.to_lowercase().starts_with("content-length:") {
+        if let Some(len_str) = line.split(':').nth(1) {
+          if let Ok(len) = len_str.trim().parse::<usize>() {
+            content_length = len;
+          }
         }
+        break;
       }
     }
   }
 
+  // Reject oversized bodies immediately (EDGE-03)
+  if content_length > MAX_BODY_SIZE {
+    return Err(std::io::Error::new(
+      std::io::ErrorKind::InvalidData,
+      format!("Request body ({} bytes) exceeds maximum allowed size of {} bytes", content_length, MAX_BODY_SIZE)
+    ));
+  }
+
   if content_length > 0 {
-    // Locate body start boundary (\r\n\r\n or \n\n)
-    let body_start = req_str.find("\r\n\r\n").map(|idx| idx + 4)
-      .or_else(|| req_str.find("\n\n").map(|idx| idx + 2));
+    // Locate body start using byte-level search — avoids char-index vs byte-index mismatch (EDGE-02)
+    let body_start: Option<usize> = buffer
+      .windows(4)
+      .position(|w| w == b"\r\n\r\n")
+      .map(|p| p + 4)
+      .or_else(|| {
+        buffer.windows(2).position(|w| w == b"\n\n").map(|p| p + 2)
+      });
       
     if let Some(start_idx) = body_start {
-      let current_body_len = buffer.len() - start_idx;
+      let current_body_len = buffer.len().saturating_sub(start_idx);
       if current_body_len < content_length {
         let remaining = content_length - current_body_len;
         let mut bytes_to_read = remaining;
@@ -102,6 +143,7 @@ fn read_full_request(stream: &mut std::net::TcpStream) -> Result<Vec<u8>, std::i
           bytes_to_read -= n;
         }
       } else if current_body_len > content_length {
+        // Byte-accurate truncation — no char/byte mismatch possible (EDGE-02)
         buffer.truncate(start_idx + content_length);
       }
     }
@@ -122,6 +164,9 @@ fn start_api_server(app_handle: AppHandle, project_json_clone: Arc<Mutex<String>
     };
     println!("[ArcSmith API] Server listening on http://127.0.0.1:14230");
 
+    // Shared counter for active connections — enforces MAX_CONNECTIONS limit (BUG-01)
+    let active_connections = Arc::new(AtomicUsize::new(0));
+
     for stream in listener.incoming() {
       let mut stream = match stream {
         Ok(s) => s,
@@ -130,14 +175,40 @@ fn start_api_server(app_handle: AppHandle, project_json_clone: Arc<Mutex<String>
 
       let project_json = Arc::clone(&project_json_clone);
       let handle = app_handle.clone();
+      let active_conn = Arc::clone(&active_connections);
+
+      // Enforce connection limit before spawning a thread (BUG-01)
+      let current = active_conn.fetch_add(1, Ordering::SeqCst);
+      if current >= MAX_CONNECTIONS {
+        active_conn.fetch_sub(1, Ordering::SeqCst);
+        let cors = "Access-Control-Allow-Origin: *\r\nAccess-Control-Allow-Methods: GET, POST, OPTIONS, DELETE\r\nAccess-Control-Allow-Headers: Content-Type\r\n";
+        let body = r#"{"status":"error","message":"Server busy: too many concurrent connections. Retry shortly."}"#;
+        let response = json_response(cors, "503 Service Unavailable", body);
+        let _ = stream.write_all(response.as_bytes());
+        let _ = stream.flush();
+        continue; // stream dropped here; active_conn was already decremented
+      }
 
       std::thread::spawn(move || {
+        // ConnectionGuard ensures active_conn is decremented when this thread exits
+        // for any reason — normal completion, early return, or panic. (BUG-01)
+        let _guard = ConnectionGuard(active_conn);
+
         // Set short timeouts to prevent slowloris/hung connections from leaking resources
         let _ = stream.set_read_timeout(Some(std::time::Duration::from_secs(5)));
         let _ = stream.set_write_timeout(Some(std::time::Duration::from_secs(5)));
 
         let request_data = match read_full_request(&mut stream) {
           Ok(data) => data,
+          Err(e) if e.kind() == std::io::ErrorKind::InvalidData => {
+            // Body exceeded MAX_BODY_SIZE (EDGE-03)
+            let cors = "Access-Control-Allow-Origin: *\r\n";
+            let body = r#"{"status":"error","message":"Request body too large (max 20 MB)"}"#;
+            let response = json_response(cors, "413 Content Too Large", body);
+            let _ = stream.write_all(response.as_bytes());
+            let _ = stream.flush();
+            return;
+          }
           Err(_) => return,
         };
 
@@ -175,6 +246,15 @@ fn start_api_server(app_handle: AppHandle, project_json_clone: Arc<Mutex<String>
 
         // Split the path into segments
         let path_parts: Vec<&str> = path.split('/').filter(|s| !s.is_empty()).collect();
+
+        // 0. Health endpoint: GET /health (IMPROVEMENT-01)
+        if path_parts.len() == 1 && path_parts[0] == "health" && method == "GET" {
+          let body = r#"{"status":"ok","version":"1.0.1","service":"ArcSmith"}"#;
+          let response = json_response(cors_headers, "200 OK", body);
+          let _ = stream.write_all(response.as_bytes());
+          let _ = stream.flush();
+          return;
+        }
 
         // 1. Unified project endpoint: /api/project
         if path_parts.len() == 2 && path_parts[0] == "api" && path_parts[1] == "project" {
@@ -282,7 +362,7 @@ fn start_api_server(app_handle: AppHandle, project_json_clone: Arc<Mutex<String>
                       if let Some(connections_arr) = project.get_mut("connections").and_then(|c| c.as_array_mut()) {
                         let id = item.get("id").and_then(|v| v.as_str()).map(|s| s.to_string())
                           .unwrap_or_else(|| {
-                            format!("{}_{}_to_{}_{}", 
+                            format!("{}_{}_{}_{}",
                               item.get("fromNode").and_then(|v| v.as_str()).unwrap_or(""),
                               item.get("fromSlot").and_then(|v| v.as_str()).unwrap_or(""),
                               item.get("toNode").and_then(|v| v.as_str()).unwrap_or(""),
@@ -353,7 +433,7 @@ fn start_api_server(app_handle: AppHandle, project_json_clone: Arc<Mutex<String>
                     map.remove(id_to_delete);
                   }
                   
-                  // Cleanup references
+                  // Cascade reference cleanup
                   if resource == "characters" {
                     if let Some(nodes) = project.get_mut("nodes").and_then(|n| n.as_object_mut()) {
                       for (_, node) in nodes.iter_mut() {

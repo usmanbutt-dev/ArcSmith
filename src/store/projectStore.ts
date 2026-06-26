@@ -44,11 +44,14 @@ interface ProjectState {
   addNode: (type: NodeType, x: number, y: number) => string;
   updateNodeData: (id: string, data: Partial<NodeData>) => void;
   updateNodePosition: (id: string, x: number, y: number) => void;
+  commitNodePosition: (id: string, x: number, y: number) => void; // BUG-03: undo-safe drag commit
   deleteNode: (id: string) => void;
+  deleteNodes: (ids: string[]) => void; // EDGE-08: atomic bulk delete
 
   // Connection Actions
   addConnection: (fromNode: string, fromSlot: string, toNode: string, toSlot: string) => void;
   deleteConnection: (id: string) => void;
+  deleteConnections: (ids: string[]) => void; // EDGE-07: atomic bulk delete
 
   // Asset Actions
   addAsset: (path: string) => void;
@@ -98,14 +101,20 @@ const initialProject: ProjectData = {
   assets: ["assets/alistair.png"]
 };
 
-// Unique ID Generator
-const generateId = () => Math.random().toString(36).substring(2, 9);
+// Unique ID Generator with collision detection (EDGE-05)
+const generateId = (existingIds?: Set<string>): string => {
+  let id: string;
+  do {
+    id = Math.random().toString(36).substring(2, 9);
+  } while (existingIds && existingIds.has(id));
+  return id;
+};
 
 export const useProjectStore = create<ProjectState>((set, get) => {
-  // Helper to commit current state to history
+  // Helper to commit current state to history, capped at 100 entries (IMPROVEMENT-02)
   const commit = (nextProject: ProjectData) => {
     set((state) => ({
-      past: [...state.past, state.project],
+      past: [...state.past, state.project].slice(-100),
       future: [],
       project: nextProject
     }));
@@ -156,7 +165,8 @@ export const useProjectStore = create<ProjectState>((set, get) => {
 
       // Ensure both source and target exist, and only one outgoing connection per slot
       const seenSlots = new Set<string>();
-      const sanitizedConnections = (project.connections || [])
+      const rawConnections = (project.connections || []);
+      const sanitizedConnections = rawConnections
         .filter((c) => sanitizedNodes[c.fromNode] && sanitizedNodes[c.toNode])
         .reverse()
         .filter((c) => {
@@ -166,6 +176,12 @@ export const useProjectStore = create<ProjectState>((set, get) => {
           return true;
         })
         .reverse();
+
+      // Warn user if connections were silently dropped (EDGE-09)
+      const droppedCount = rawConnections.length - sanitizedConnections.length;
+      if (droppedCount > 0) {
+        console.warn(`[ArcSmith] ${droppedCount} connection(s) were removed because their source or target nodes are missing. The project file may be from an older or corrupt save.`);
+      }
 
       const sanitized: ProjectData = {
         title: project.title || "Untitled Narrative",
@@ -546,13 +562,18 @@ export const useProjectStore = create<ProjectState>((set, get) => {
 
       const nextActiveScene = sceneIds.find((sid) => sid !== id) || "default";
 
+      // Clear entryNodeId if the entry node belonged to the deleted scene (BUG-02)
+      const currentEntryNodeId = get().project.entryNodeId;
+      const entryNodeId = currentEntryNodeId && !nodes[currentEntryNodeId] ? null : currentEntryNodeId;
+
       set({ activeSceneId: nextActiveScene });
-      commit({ ...get().project, scenes, nodes, connections });
+      commit({ ...get().project, scenes, nodes, connections, entryNodeId });
     },
 
     // --- Node Actions ---
     addNode: (type, x, y) => {
-      const id = generateId();
+      const existingIds = new Set(Object.keys(get().project.nodes));
+      const id = generateId(existingIds);
       const sceneId = get().activeSceneId;
       const newNode: ArcNode = {
         id,
@@ -582,7 +603,7 @@ export const useProjectStore = create<ProjectState>((set, get) => {
     },
 
     updateNodePosition: (id, x, y) => {
-      // Direct update without commit for smooth dragging performance
+      // Visual-only update without commit — keeps dragging smooth (BUG-03: commit happens on drag stop)
       set((state) => {
         const nodes = { ...state.project.nodes };
         if (nodes[id]) {
@@ -592,6 +613,15 @@ export const useProjectStore = create<ProjectState>((set, get) => {
           project: { ...state.project, nodes }
         };
       });
+    },
+
+    // Commits the final drag position to undo history (BUG-03)
+    commitNodePosition: (id, x, y) => {
+      const nodes = { ...get().project.nodes };
+      if (nodes[id]) {
+        nodes[id] = { ...nodes[id], x, y };
+        commit({ ...get().project, nodes });
+      }
     },
 
     deleteNode: (id) => {
@@ -612,6 +642,22 @@ export const useProjectStore = create<ProjectState>((set, get) => {
       commit({ ...get().project, nodes, connections, entryNodeId });
     },
 
+    // Bulk-delete multiple nodes in a single commit for atomic undo (EDGE-08)
+    deleteNodes: (ids) => {
+      const nodes = { ...get().project.nodes };
+      ids.forEach(id => delete nodes[id]);
+
+      const connections = get().project.connections.filter(
+        (conn) => !ids.includes(conn.fromNode) && !ids.includes(conn.toNode)
+      );
+
+      let entryNodeId = get().project.entryNodeId;
+      if (entryNodeId && ids.includes(entryNodeId)) entryNodeId = null;
+
+      set({ selectedNodeId: ids.includes(get().selectedNodeId ?? '') ? null : get().selectedNodeId });
+      commit({ ...get().project, nodes, connections, entryNodeId });
+    },
+
     // --- Connection Actions ---
     addConnection: (fromNode, fromSlot, toNode, toSlot) => {
       const id = `${fromNode}_${fromSlot}_to_${toNode}_${toSlot}`;
@@ -628,6 +674,13 @@ export const useProjectStore = create<ProjectState>((set, get) => {
 
     deleteConnection: (id) => {
       const connections = get().project.connections.filter((conn) => conn.id !== id);
+      commit({ ...get().project, connections });
+    },
+
+    // Bulk-delete multiple connections in a single commit for atomic undo (EDGE-07)
+    deleteConnections: (ids) => {
+      const idSet = new Set(ids);
+      const connections = get().project.connections.filter((conn) => !idSet.has(conn.id));
       commit({ ...get().project, connections });
     },
 
