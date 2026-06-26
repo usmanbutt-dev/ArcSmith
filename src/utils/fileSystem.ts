@@ -42,9 +42,9 @@ export async function saveProject(saveAs = false): Promise<boolean> {
       
       // Auto-configure the project title if default
       if (store.project.title === "Untitled Narrative") {
-        const basename = targetPath.split(/[/\\]/).pop();
-        if (basename) {
-          const title = basename.replace(/\.(arcsmith|json)$/i, '');
+        const filename = await tauri.path.basename(targetPath);
+        if (filename) {
+          const title = filename.replace(/\.(arcsmith|json)$/i, '');
           store.updateProjectMeta(title, store.project.description);
         }
       }
@@ -149,15 +149,13 @@ export async function importAsset(): Promise<string | null> {
       });
       if (!selected || typeof selected !== 'string') return null;
 
-      // Extract original file name
-      const fileName = selected.split(/[/\\]/).pop();
+      // Extract original file name natively
+      const fileName = await tauri.path.basename(selected);
       if (!fileName) return null;
 
-      // Get project parent directory
-      const pathSep = currentFilePath!.includes('\\') ? '\\' : '/';
-      const projectDir = currentFilePath!.substring(0, currentFilePath!.lastIndexOf(pathSep));
-      
-      const assetsDir = `${projectDir}${pathSep}assets`;
+      // Get project parent directory natively
+      const projectDir = await tauri.path.dirname(currentFilePath!);
+      const assetsDir = await tauri.path.join(projectDir, 'assets');
       
       // Ensure assets folder exists
       try {
@@ -166,7 +164,7 @@ export async function importAsset(): Promise<string | null> {
         // Directory might already exist, ignore error
       }
 
-      const destPath = `${assetsDir}${pathSep}${fileName}`;
+      const destPath = await tauri.path.join(assetsDir, fileName);
       
       // Copy asset file natively
       await tauri.fs.copyFile(selected, destPath);
