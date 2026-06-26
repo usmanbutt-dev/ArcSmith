@@ -192,7 +192,7 @@ export default function InspectorPanel() {
     : null;
 
   return (
-    <div className="w-80 border-l border-border bg-card text-card-foreground flex flex-col h-full select-none shadow-[-4px_0_20px_rgba(0,0,0,0.03)] dark:shadow-none">
+    <div className="inspector-panel w-80 border-l border-border bg-card text-card-foreground flex flex-col h-full select-none shadow-[-4px_0_20px_rgba(0,0,0,0.03)] dark:shadow-none">
       {/* Tabs Headers */}
       <div className="flex border-b border-border bg-muted/65 overflow-x-auto shrink-0 scrollbar-none">
         {(
@@ -876,21 +876,21 @@ export default function InspectorPanel() {
                       </div>
 
                       {/* Character Metadata Fields */}
-                      <div className="space-y-1.5 pt-1.5 border-t border-border/30">
-                        <span className="text-[8px] font-bold text-muted-foreground uppercase">Metadata</span>
-                        <div className="space-y-1">
+                      <div className="space-y-2 pt-1.5 border-t border-border/30">
+                        <span className="text-[8px] font-bold text-muted-foreground uppercase tracking-wider block">Metadata</span>
+                        <div className="flex flex-wrap gap-1.5">
                           {Object.entries(char.customProperties || {}).map(([key, val]) => (
-                            <div key={key} className="flex gap-1.5 items-center justify-between">
-                              <span className="text-[9px] font-mono bg-muted/60 px-1.5 py-0.5 rounded truncate flex-1 text-foreground" title={`${key}: ${val}`}>
-                                {key}: <span className="font-sans text-muted-foreground">{val}</span>
-                              </span>
+                            <div key={key} className="flex items-center gap-1 bg-input-bg border border-border px-2 py-0.5 rounded text-[10px] text-foreground max-w-full hover:border-muted-foreground/35 transition-colors">
+                              <span className="font-mono text-primary font-semibold truncate max-w-[80px]" title={key}>{key}</span>
+                              <span className="text-muted-foreground/60">:</span>
+                              <span className="truncate max-w-[100px] font-medium" title={val}>{val}</span>
                               <button
                                 onClick={() => {
                                   const nextProps = { ...char.customProperties };
                                   delete nextProps[key];
                                   store.updateCharacter(char.id, char.name, char.portraits, nextProps);
                                 }}
-                                className="text-muted-foreground hover:text-destructive p-0.5 cursor-pointer shrink-0"
+                                className="text-muted-foreground hover:text-destructive cursor-pointer transition-colors p-0.5 ml-0.5"
                               >
                                 <X className="w-3 h-3" />
                               </button>
@@ -899,18 +899,18 @@ export default function InspectorPanel() {
                         </div>
 
                         {/* Add metadata field */}
-                        <div className="flex gap-1 pt-1">
+                        <div className="flex gap-1.5 pt-0.5">
                           <input 
                             type="text" 
-                            placeholder="key" 
+                            placeholder="Key" 
                             id={`char-prop-key-${char.id}`}
-                            className="w-1/2 bg-input-bg border border-border rounded px-1.5 py-0.5 text-[9px]"
+                            className="w-1/2 bg-input-bg border border-border rounded px-2 py-1 text-[10px]"
                           />
                           <input 
                             type="text" 
-                            placeholder="val" 
+                            placeholder="Val" 
                             id={`char-prop-val-${char.id}`}
-                            className="w-1/2 bg-input-bg border border-border rounded px-1.5 py-0.5 text-[9px]"
+                            className="w-1/2 bg-input-bg border border-border rounded px-2 py-1 text-[10px]"
                           />
                           <button
                             onClick={() => {
@@ -925,9 +925,9 @@ export default function InspectorPanel() {
                                 if (valEl) valEl.value = '';
                               }
                             }}
-                            className="px-1.5 py-0.5 rounded bg-primary text-primary-foreground text-[9px] font-bold cursor-pointer"
+                            className="p-1.5 rounded-md bg-primary text-primary-foreground hover:opacity-90 transition-opacity flex items-center justify-center cursor-pointer shrink-0"
                           >
-                            +
+                            <Plus className="w-3 h-3" />
                           </button>
                         </div>
                       </div>
@@ -1068,21 +1068,21 @@ export default function InspectorPanel() {
                       </div>
 
                       {/* Custom Properties Manager */}
-                      <div className="space-y-1.5 pt-1.5 border-t border-border/30">
-                        <span className="text-[8px] font-bold text-muted-foreground uppercase">Metadata</span>
-                        <div className="space-y-1">
+                      <div className="space-y-2 pt-1.5 border-t border-border/30">
+                        <span className="text-[8px] font-bold text-muted-foreground uppercase tracking-wider block">Metadata</span>
+                        <div className="flex flex-wrap gap-1.5">
                           {Object.entries(env.customProperties || {}).map(([key, val]) => (
-                            <div key={key} className="flex gap-1.5 items-center justify-between">
-                              <span className="text-[9px] font-mono bg-muted/60 px-1.5 py-0.5 rounded truncate flex-1 text-foreground" title={`${key}: ${val}`}>
-                                {key}: <span className="font-sans text-muted-foreground">{val}</span>
-                              </span>
+                            <div key={key} className="flex items-center gap-1 bg-input-bg border border-border px-2 py-0.5 rounded text-[10px] text-foreground max-w-full hover:border-muted-foreground/35 transition-colors">
+                              <span className="font-mono text-primary font-semibold truncate max-w-[80px]" title={key}>{key}</span>
+                              <span className="text-muted-foreground/60">:</span>
+                              <span className="truncate max-w-[100px] font-medium" title={val}>{val}</span>
                               <button
                                 onClick={() => {
                                   const nextProps = { ...env.customProperties };
                                   delete nextProps[key];
                                   store.updateEnvironment(env.id, env.name, env.description, env.imagePath, nextProps);
                                 }}
-                                className="text-muted-foreground hover:text-destructive p-0.5 cursor-pointer shrink-0"
+                                className="text-muted-foreground hover:text-destructive cursor-pointer transition-colors p-0.5 ml-0.5"
                               >
                                 <X className="w-3 h-3" />
                               </button>
@@ -1091,18 +1091,18 @@ export default function InspectorPanel() {
                         </div>
 
                         {/* Add metadata field */}
-                        <div className="flex gap-1 pt-1">
+                        <div className="flex gap-1.5 pt-0.5">
                           <input 
                             type="text" 
-                            placeholder="key" 
+                            placeholder="Key" 
                             id={`env-prop-key-${env.id}`}
-                            className="w-1/2 bg-input-bg border border-border rounded px-1.5 py-0.5 text-[9px]"
+                            className="w-1/2 bg-input-bg border border-border rounded px-2 py-1 text-[10px]"
                           />
                           <input 
                             type="text" 
-                            placeholder="val" 
+                            placeholder="Val" 
                             id={`env-prop-val-${env.id}`}
-                            className="w-1/2 bg-input-bg border border-border rounded px-1.5 py-0.5 text-[9px]"
+                            className="w-1/2 bg-input-bg border border-border rounded px-2 py-1 text-[10px]"
                           />
                           <button
                             onClick={() => {
@@ -1117,9 +1117,9 @@ export default function InspectorPanel() {
                                 if (valEl) valEl.value = '';
                               }
                             }}
-                            className="px-1.5 py-0.5 rounded bg-primary text-primary-foreground text-[9px] font-bold cursor-pointer"
+                            className="p-1.5 rounded-md bg-primary text-primary-foreground hover:opacity-90 transition-opacity flex items-center justify-center cursor-pointer shrink-0"
                           >
-                            +
+                            <Plus className="w-3 h-3" />
                           </button>
                         </div>
                       </div>

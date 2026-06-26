@@ -154,13 +154,26 @@ export const useProjectStore = create<ProjectState>((set, get) => {
         });
       }
 
+      // Ensure both source and target exist, and only one outgoing connection per slot
+      const seenSlots = new Set<string>();
+      const sanitizedConnections = (project.connections || [])
+        .filter((c) => sanitizedNodes[c.fromNode] && sanitizedNodes[c.toNode])
+        .reverse()
+        .filter((c) => {
+          const key = `${c.fromNode}_${c.fromSlot}`;
+          if (seenSlots.has(key)) return false;
+          seenSlots.add(key);
+          return true;
+        })
+        .reverse();
+
       const sanitized: ProjectData = {
         title: project.title || "Untitled Narrative",
         description: project.description || "",
         entryNodeId: project.entryNodeId || null,
         scenes: project.scenes || {},
         nodes: sanitizedNodes,
-        connections: project.connections || [],
+        connections: sanitizedConnections,
         characters: sanitizedCharacters,
         environments: sanitizedEnvironments,
         variables: project.variables || {},
@@ -208,13 +221,28 @@ export const useProjectStore = create<ProjectState>((set, get) => {
         });
       }
 
+      const nodesSource = project.nodes ? sanitizedNodes : get().project.nodes;
+      
+      // Ensure both source and target exist, and only one outgoing connection per slot
+      const seenSlots = new Set<string>();
+      const sanitizedConnections = (project.connections || get().project.connections)
+        .filter((c) => nodesSource[c.fromNode] && nodesSource[c.toNode])
+        .reverse()
+        .filter((c) => {
+          const key = `${c.fromNode}_${c.fromSlot}`;
+          if (seenSlots.has(key)) return false;
+          seenSlots.add(key);
+          return true;
+        })
+        .reverse();
+
       const sanitized: ProjectData = {
         title: project.title || get().project.title,
         description: project.description || get().project.description,
         entryNodeId: project.entryNodeId !== undefined ? project.entryNodeId : get().project.entryNodeId,
         scenes: project.scenes || get().project.scenes,
-        nodes: project.nodes ? sanitizedNodes : get().project.nodes,
-        connections: project.connections || get().project.connections,
+        nodes: nodesSource,
+        connections: sanitizedConnections,
         characters: project.characters ? sanitizedCharacters : get().project.characters,
         environments: project.environments ? sanitizedEnvironments : get().project.environments,
         variables: project.variables || get().project.variables,

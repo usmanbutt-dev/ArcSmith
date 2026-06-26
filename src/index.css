@@ -189,3 +189,54 @@ select {
 ::-webkit-scrollbar-thumb:hover {
   background: hsl(var(--muted-foreground));
 }
+
+/* Remove React Flow watermark */
+.react-flow__attribution {
+  display: none !important;
+}
+
+/* MiniMap Viewport Mask styling */
+.react-flow__minimap-viewport {
+  stroke: hsl(var(--primary)) !important;
+  stroke-width: 1.5px !important;
+  rx: 4px;
+  ry: 4px;
+}
+
+/* Inspector Panel Premium Field Styling */
+.inspector-panel input[type="text"],
+.inspector-panel input[type="number"],
+.inspector-panel textarea,
+.inspector-panel select {
+  transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.03);
+}
+
+.inspector-panel input[type="text"]:hover,
+.inspector-panel input[type="number"]:hover,
+.inspector-panel textarea:hover,
+.inspector-panel select:hover {
+  border-color: hsl(var(--border) / 1.5) !important;
+}
+
+.inspector-panel input[type="text"]:focus,
+.inspector-panel input[type="number"]:focus,
+.inspector-panel textarea:focus,
+.inspector-panel select:focus {
+  border-color: hsl(var(--primary)) !important;
+  box-shadow: 0 0 0 3px hsl(var(--primary) / 0.15), 0 1px 2px 0 rgba(0, 0, 0, 0.03) !important;
+  outline: none !important;
+}
+
+/* Micro-interaction animation for buttons in inspector panel */
+.inspector-panel button {
+  transition: all 0.12s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.inspector-panel button:hover {
+  transform: translateY(-0.5px);
+}
+
+.inspector-panel button:active {
+  transform: translateY(0.5px);
+}

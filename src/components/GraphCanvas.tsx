@@ -165,18 +165,18 @@ export default function GraphCanvas() {
           pannable 
           nodeColor={(node) => {
             switch (node.type) {
-              case 'dialogue': return 'var(--color-node-dialogue)';
-              case 'monologue': return 'var(--color-node-monologue)';
-              case 'hub': return 'var(--color-node-hub)';
-              case 'condition': return 'var(--color-node-condition)';
-              case 'set': return 'var(--color-node-set)';
-              case 'jump': return 'var(--color-node-jump)';
+              case 'dialogue': return '#8b5cf6';
+              case 'monologue': return '#6366f1';
+              case 'hub': return '#3b82f6';
+              case 'condition': return '#10b981';
+              case 'set': return '#f97316';
+              case 'jump': return '#ec4899';
               default: return '#71717a';
             }
           }}
           nodeStrokeWidth={2}
           nodeStrokeColor={(node) => {
-            return node.selected ? 'var(--color-primary)' : 'rgba(0,0,0,0.15)';
+            return node.selected ? '#8b5cf6' : 'transparent';
           }}
         />
         

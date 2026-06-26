@@ -22,13 +22,13 @@ export function getAssetUrl(relativePath: string | undefined): string | undefine
   if (isTauri()) {
     const projectPath = getCurrentFilePath();
     if (projectPath) {
-      // Find parent directory of the current project file path
-      const pathSep = projectPath.includes('\\') ? '\\' : '/';
-      const projectDir = projectPath.substring(0, projectPath.lastIndexOf(pathSep));
+      // Normalize to forward slashes for robust cross-platform string manipulation
+      const normalizedProjectPath = projectPath.replace(/\\/g, '/');
+      const lastSlash = normalizedProjectPath.lastIndexOf('/');
+      const projectDir = lastSlash !== -1 ? projectPath.substring(0, lastSlash) : '';
       
-      // Standardize separation characters for Windows/Unix
-      const cleanRelative = relativePath.replace(/[/\\]/g, pathSep);
-      const absolutePath = `${projectDir}${pathSep}${cleanRelative}`;
+      const cleanRelative = relativePath.replace(/\\/g, '/');
+      const absolutePath = `${projectDir}/${cleanRelative}`;
       return convertFileSrc(absolutePath);
     }
   }
