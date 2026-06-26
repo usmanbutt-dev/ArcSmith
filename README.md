@@ -67,16 +67,45 @@ npm run build
 
 ArcSmith launches a loopback HTTP server at `http://127.0.0.1:14230` on startup.
 
+### CORS Policy
+
+| Methods | `Access-Control-Allow-Origin` | Notes |
+|---|---|---|
+| `GET`, `OPTIONS` | `*` | Read-only — safe to expose broadly |
+| `POST`, `PATCH`, `DELETE` | `null` | Blocks cross-origin browser requests; `curl`/Python/Node.js are unaffected |
+
+> **Startup sync:** `GET /api/project` waits up to 2 seconds for the editor to push its initial state, so agents polling immediately on launch always get the real project, never `{}`.
+
 ### Core Endpoints
 
 | Endpoint | Method | Description |
 |---|---|---|
-| `/api/project` | `GET` | Fetch the complete project state (nodes, variables, characters, etc.) |
-| `/api/project` | `POST` | Overwrite the entire project state instantly |
-| `/api/:resource` | `GET` | Get maps of `characters`, `environments`, `variables`, `scenes`, `nodes`, or `connections` |
-| `/api/:resource` | `POST` | Create or update a single sub-resource item |
-| `/api/:resource/:id` | `DELETE` | Delete an item by ID (automatically runs reference cascade cleanup) |
-| `/api/actions` | `POST` | Trigger UI commands: `undo`, `redo`, `new_project`, `select_node`, or `set_active_scene` |
+| `/health` | `GET` | Health check `{"status":"ok","version":"1.0.1"}` |
+| `/api/schema` | `GET` | Machine-readable endpoint listing |
+| `/api/project` | `GET` | Fetch the complete project state |
+| `/api/project` | `POST` | Replace the entire project state |
+| `/api/actions` | `GET` | List valid editor action names |
+| `/api/actions` | `POST` | Trigger a UI action (`undo`, `redo`, `new_project`, `select_node`, `set_active_scene`) |
+| `/api/:resource` | `GET` | List all items (`characters`, `environments`, `variables`, `scenes`, `nodes`, `connections`) |
+| `/api/:resource` | `POST` | Create/upsert a resource item (auto-generates `id` if omitted) |
+| `/api/:resource/:id` | `GET` | Fetch a single item by ID |
+| `/api/:resource/:id` | `PATCH` | Partial-update an item (shallow-merges fields) |
+| `/api/:resource/:id` | `DELETE` | Delete item by ID (full cascade reference cleanup) |
+
+### HTTP Status Codes
+
+| Code | Meaning |
+|---|---|
+| `200 OK` | Success |
+| `400 Bad Request` | Malformed JSON or bad field values |
+| `404 Not Found` | Resource or ID not found |
+| `405 Method Not Allowed` | Includes `Allow` header |
+| `409 Conflict` | Attempt to delete the last remaining scene |
+| `413 Content Too Large` | Body exceeds 20 MB limit |
+| `415 Unsupported Media Type` | Missing `Content-Type: application/json` |
+| `422 Unprocessable Entity` | Valid JSON but missing required node fields (`type`, `sceneId`, `x`, `y`) |
+| `500 Internal Server Error` | Internal state error |
+| `503 Service Unavailable` | Connection limit (32) reached |
 
 ### 🤖 LLM Skill (`SKILL.md`)
 

@@ -99,6 +99,7 @@
     .badge-get { background: rgba(6, 182, 212, 0.15); color: var(--cyan); border: 1px solid rgba(6, 182, 212, 0.2); }
     .badge-post { background: rgba(16, 185, 129, 0.15); color: var(--emerald); border: 1px solid rgba(16, 185, 129, 0.2); }
     .badge-delete { background: rgba(244, 63, 94, 0.15); color: var(--rose); border: 1px solid rgba(244, 63, 94, 0.2); }
+    .badge-patch { background: rgba(245, 158, 11, 0.15); color: var(--amber); border: 1px solid rgba(245, 158, 11, 0.2); }
     .badge-options { background: rgba(245, 158, 11, 0.15); color: var(--amber); border: 1px solid rgba(245, 158, 11, 0.2); }
 
     /* Header */
@@ -1076,6 +1077,8 @@
             <ul class="sidebar-menu">
               <li><a class="sidebar-link" onclick="showArticle('get-resource')"><span class="badge-get endpoint-method">GET</span> /api/:resource</a></li>
               <li><a class="sidebar-link" onclick="showArticle('post-resource')"><span class="badge-post endpoint-method">POST</span> /api/:resource</a></li>
+              <li><a class="sidebar-link" onclick="showArticle('get-resource-id')"><span class="badge-get endpoint-method">GET</span> /api/:resource/:id</a></li>
+              <li><a class="sidebar-link" onclick="showArticle('patch-resource')"><span class="badge-patch endpoint-method">PATCH</span> /api/:res/:id</a></li>
               <li><a class="sidebar-link" onclick="showArticle('delete-resource')"><span class="badge-delete endpoint-method">DEL</span> /api/:res/:id</a></li>
             </ul>
           </div>
@@ -1083,7 +1086,15 @@
           <div>
             <h3 class="sidebar-section-title">Editor Actions</h3>
             <ul class="sidebar-menu">
+              <li><a class="sidebar-link" onclick="showArticle('get-actions')"><span class="badge-get endpoint-method">GET</span> /api/actions</a></li>
               <li><a class="sidebar-link" onclick="showArticle('post-actions')"><span class="badge-post endpoint-method">POST</span> /api/actions</a></li>
+            </ul>
+          </div>
+
+          <div>
+            <h3 class="sidebar-section-title">Utilities</h3>
+            <ul class="sidebar-menu">
+              <li><a class="sidebar-link" onclick="showArticle('get-schema')"><span class="badge-get endpoint-method">GET</span> /api/schema</a></li>
             </ul>
           </div>
         </aside>
@@ -1106,13 +1117,25 @@
             
             <h2 class="doc-h2">CORS Configuration</h2>
             <p class="doc-text">
-              The server supports Cross-Origin Resource Sharing (CORS). It responds to preflight requests (<code>OPTIONS</code> method) to allow web browsers, local developer extensions, and custom tools to query the engine.
+              CORS is configured per-method to balance accessibility with safety:
             </p>
-            
+            <table class="doc-table">
+              <thead><tr><th>Methods</th><th>Access-Control-Allow-Origin</th><th>Notes</th></tr></thead>
+              <tbody>
+                <tr><td><code>GET</code>, <code>OPTIONS</code></td><td><code>*</code></td><td>Read-only — safe to expose broadly</td></tr>
+                <tr><td><code>POST</code>, <code>PATCH</code>, <code>DELETE</code></td><td><code>null</code></td><td>Blocks cross-origin browser requests; curl/Python/Node.js are unaffected</td></tr>
+              </tbody>
+            </table>
+
+            <h2 class="doc-h2">Startup Sync</h2>
+            <p class="doc-text">
+              <code>GET /api/project</code> waits up to 2 seconds for the editor to push its initial state into the API server. This ensures that agents polling immediately after launch always receive the real project, never an empty <code>{}</code>.
+            </p>
+
             <div class="note-block">
               <div class="note-block-title">Important Note</div>
               <p class="doc-text" style="margin-bottom: 0;">
-                The API server runs in a background thread inside the native Rust process. It is active as long as the ArcSmith desktop application window is open and running.
+                The API server runs in a background thread inside the native Rust process. It is active as long as the ArcSmith desktop application window is open and running. If port <code>14230</code> is already in use, the editor will display an error notification.
               </p>
             </div>
           </article>
@@ -1415,39 +1438,63 @@ Use this skill to interface with the local REST API server exposed by the runnin
 
 ## 1. Server Metadata & Setup
 - **Base URL:** http://127.0.0.1:14230
-- **Authentication:** Zero-configuration (no keys or tokens needed, binds strictly to loopback).
+- **Authentication:** Zero-configuration (no keys or tokens required — binds strictly to loopback).
+- **Schema Discovery:** GET /api/schema returns all endpoints at runtime.
 
-## 2. API Endpoints
+## 2. CORS Policy
+- GET / OPTIONS: Access-Control-Allow-Origin: * (read-only, safe to expose)
+- POST / PATCH / DELETE: Access-Control-Allow-Origin: null (blocks cross-origin browser requests; curl/Python/Node.js unaffected)
 
-### Narrative Project States
-- **GET /api/project**
-  - Fetch the full JSON project state (scenes, nodes, connections, variables, characters, etc.).
-- **POST /api/project**
-  - Overwrite the entire project state instantly. UI syncs in real-time.
+## 3. API Endpoints
 
-### Sub-Resources CRUD (:resource is one of characters | environments | variables | scenes | nodes | connections)
-- **GET /api/:resource**
-  - Fetch all registered items under the target resource category.
-- **POST /api/:resource**
-  - Create or update a resource item. Generates a unique ID if 'id' is omitted.
-- **DELETE /api/:resource/:id**
-  - Remove item by ID. Deletions trigger automatic cascading cleanups (e.g. deleting characters clears characterId references on nodes).
+### Health
+- **GET /health** — Returns {"status":"ok","version":"1.0.1","service":"ArcSmith"}
+- **GET /api/schema** — Machine-readable endpoint listing
+
+### Narrative Project
+- **GET /api/project** — Fetch the full project JSON. Waits up to 2s for startup sync.
+- **POST /api/project** — Replace the entire project state. Body: application/json.
+
+### Sub-Resources CRUD
+:resource = characters | environments | variables | scenes | nodes | connections
+- **GET /api/:resource** — List all items (returns {} or [] if key absent, never 500).
+- **POST /api/:resource** — Create/upsert item. ID auto-generated if omitted. Injects default fields.
+- **GET /api/:resource/:id** — Fetch single item or 404.
+- **PATCH /api/:resource/:id** — Shallow-merge partial fields onto existing item. Body: application/json.
+- **DELETE /api/:resource/:id** — Remove item with full cascade cleanup.
+  - Cannot delete the last scene (returns 409 Conflict).
+  - Scenes: clears entryNodeId + resets activeSceneId to first remaining scene.
 
 ### Editor Action Commands
-- **POST /api/actions**
-  - Trigger native editor operations in the UI:
+- **GET /api/actions** — Returns {"allowed_actions": [...]}
+- **POST /api/actions** — Triggers an editor operation:
     - {"action": "undo"} -> Revert last change (Ctrl+Z)
     - {"action": "redo"} -> Re-apply last change (Ctrl+Y)
     - {"action": "new_project"} -> Reset to clean canvas
     - {"action": "select_node", "payload": {"nodeId": "id" | null}} -> Highlight node
     - {"action": "set_active_scene", "payload": {"sceneId": "id"}} -> Switch scene tab
+  - Unknown action names return 400 with the allowed list.
 
-## 3. Data Schemas (Sub-Resources)
+## 4. Data Schemas (Sub-Resources)
 - **Character:** {"id": string, "name": string, "portraits": string[], "customProperties"?: object}
 - **Environment:** {"id": string, "name": string, "description": string, "imagePath"?: string, "customProperties"?: object}
 - **Variable:** {"id": string, "name": string, "type": "bool"|"int"|"str", "value": any}
-- **ArcNode:** {"id": string, "type": string, "x": number, "y": number, "sceneId": string, "data": object}
+- **Scene:** {"id": string, "name": string, "color": string}
+- **ArcNode:** {"id": string, "type": "dialogue"|"monologue"|"hub"|"condition"|"set"|"jump", "x": number, "y": number, "sceneId": string, "data": object}
+  - type, x, y, sceneId are REQUIRED for POST — returns 422 if missing.
 - **ArcConnection:** {"id": string, "fromNode": string, "fromSlot": string, "toNode": string, "toSlot": string}
+
+## 5. HTTP Status Codes Used
+- 200 OK — Success
+- 400 Bad Request — Malformed JSON or bad field values
+- 404 Not Found — Resource or ID not found
+- 405 Method Not Allowed — Includes Allow header (RFC 7231)
+- 409 Conflict — Cannot delete last scene
+- 413 Content Too Large — Body exceeds 20 MB
+- 415 Unsupported Media Type — Missing Content-Type: application/json
+- 422 Unprocessable Entity — Valid JSON but missing required node fields
+- 500 Internal Server Error — Mutex poisoned or serialisation failure
+- 503 Service Unavailable — Too many concurrent connections (limit: 32)
 </code></pre>
               </div>
             </div>
@@ -1608,6 +1655,52 @@ console.<span class="method">log</span>(characters);</code></pre>
             </div>
           </article>
 
+          <!-- Article: GET /api/:resource/:id -->
+          <article id="art-get-resource-id" class="docs-article">
+            <h1 class="doc-h1">Get Single Resource Item</h1>
+            <p class="doc-lead">Fetch a single sub-resource item by its unique ID. Returns <code>404 Not Found</code> if the ID does not exist.</p>
+
+            <div class="http-syntax-block">
+              <span class="badge badge-get">GET</span>
+              <span>/api/:resource/:id</span>
+            </div>
+
+            <h2 class="doc-h2">Path Parameters</h2>
+            <table class="doc-table">
+              <thead><tr><th>Parameter</th><th>Accepted Values</th><th>Description</th></tr></thead>
+              <tbody>
+                <tr><td><code>:resource</code></td><td><code>characters</code> | <code>environments</code> | <code>variables</code> | <code>scenes</code> | <code>nodes</code> | <code>connections</code></td><td>Resource category.</td></tr>
+                <tr><td><code>:id</code></td><td><span class="type-indicator">string</span></td><td>The unique ID of the item to retrieve.</td></tr>
+              </tbody>
+            </table>
+
+            <h2 class="doc-h2">Response Status Codes</h2>
+            <table class="doc-table">
+              <thead><tr><th>Status</th><th>Description</th></tr></thead>
+              <tbody>
+                <tr><td><code>200 OK</code></td><td>Item found. Returns the single JSON object.</td></tr>
+                <tr><td><code>400 Bad Request</code></td><td>Invalid ID format.</td></tr>
+                <tr><td><code>404 Not Found</code></td><td>No item with that ID exists.</td></tr>
+              </tbody>
+            </table>
+
+            <h2 class="doc-h2">Example Code</h2>
+            <div class="code-tabs-container">
+              <div class="code-tabs-header">
+                <button class="code-tab-btn active" onclick="switchCodeTab(this, 'curl')">cURL</button>
+                <button class="code-tab-btn" onclick="switchCodeTab(this, 'js')">JavaScript (fetch)</button>
+                <button class="code-tab-btn" onclick="switchCodeTab(this, 'ps')">PowerShell</button>
+              </div>
+              <div class="code-viewport">
+                <pre class="code-curl"><code>curl http://localhost:14230/api/characters/18bc7557258d3cec</code></pre>
+                <pre class="code-js" style="display:none;"><code><span class="keyword">const</span> res = <span class="keyword">await</span> <span class="method">fetch</span>(<span class="string">'http://localhost:14230/api/characters/18bc7557258d3cec'</span>);
+<span class="keyword">const</span> character = <span class="keyword">await</span> res.<span class="method">json</span>();
+console.<span class="method">log</span>(character);</code></pre>
+                <pre class="code-ps" style="display:none;"><code>Invoke-RestMethod -Uri http://localhost:14230/api/characters/18bc7557258d3cec</code></pre>
+              </div>
+            </div>
+          </article>
+
           <!-- Article: POST /api/:resource -->
           <article id="art-post-resource" class="docs-article">
             <h1 class="doc-h1">Add / Update Sub-Resource</h1>
@@ -1665,6 +1758,63 @@ console.<span class="method">log</span>(characters);</code></pre>
             </div>
           </article>
 
+          <!-- Article: PATCH /api/:resource/:id -->
+          <article id="art-patch-resource" class="docs-article">
+            <h1 class="doc-h1">Partial Update Sub-Resource</h1>
+            <p class="doc-lead">Merge a partial JSON payload onto an existing resource item. Only the fields you include are changed — all other fields are preserved. Returns the updated item.</p>
+
+            <div class="http-syntax-block">
+              <span class="badge badge-patch">PATCH</span>
+              <span>/api/:resource/:id</span>
+            </div>
+
+            <h2 class="doc-h2">Path Parameters</h2>
+            <table class="doc-table">
+              <thead><tr><th>Parameter</th><th>Accepted Values</th><th>Description</th></tr></thead>
+              <tbody>
+                <tr><td><code>:resource</code></td><td><code>characters</code> | <code>environments</code> | <code>variables</code> | <code>scenes</code> | <code>nodes</code> | <code>connections</code></td><td>Resource category.</td></tr>
+                <tr><td><code>:id</code></td><td><span class="type-indicator">string</span></td><td>The unique ID of the item to update.</td></tr>
+              </tbody>
+            </table>
+
+            <h2 class="doc-h2">Request Body</h2>
+            <p class="doc-text">Must include <code>Content-Type: application/json</code>. The body is a partial object whose fields are shallow-merged onto the existing item.</p>
+
+            <h2 class="doc-h2">Response Status Codes</h2>
+            <table class="doc-table">
+              <thead><tr><th>Status</th><th>Description</th></tr></thead>
+              <tbody>
+                <tr><td><code>200 OK</code></td><td>Returns the full updated item after merging.</td></tr>
+                <tr><td><code>400 Bad Request</code></td><td>Invalid JSON body or invalid ID format.</td></tr>
+                <tr><td><code>404 Not Found</code></td><td>No item with that ID exists.</td></tr>
+                <tr><td><code>415 Unsupported Media Type</code></td><td>Content-Type was not <code>application/json</code>.</td></tr>
+              </tbody>
+            </table>
+
+            <h2 class="doc-h2">Example Code</h2>
+            <div class="code-tabs-container">
+              <div class="code-tabs-header">
+                <button class="code-tab-btn active" onclick="switchCodeTab(this, 'curl')">cURL</button>
+                <button class="code-tab-btn" onclick="switchCodeTab(this, 'js')">JavaScript (fetch)</button>
+                <button class="code-tab-btn" onclick="switchCodeTab(this, 'ps')">PowerShell</button>
+              </div>
+              <div class="code-viewport">
+                <pre class="code-curl"><code>curl -X PATCH \
+&nbsp;&nbsp;-H "Content-Type: application/json" \
+&nbsp;&nbsp;-d '{"name":"Alistair Thorne"}' \
+&nbsp;&nbsp;http://localhost:14230/api/characters/18bc7557258d3cec</code></pre>
+                <pre class="code-js" style="display:none;"><code><span class="comment">// Only updates the 'name' field — all other fields unchanged</span>
+<span class="keyword">const</span> res = <span class="keyword">await</span> <span class="method">fetch</span>(<span class="string">'http://localhost:14230/api/characters/18bc7557258d3cec'</span>, {
+  method: <span class="string">'PATCH'</span>,
+  headers: { <span class="string">'Content-Type'</span>: <span class="string">'application/json'</span> },
+  body: JSON.<span class="method">stringify</span>({ name: <span class="string">"Alistair Thorne"</span> })
+});
+<span class="keyword">const</span> updated = <span class="keyword">await</span> res.<span class="method">json</span>();</code></pre>
+                <pre class="code-ps" style="display:none;"><code>Invoke-RestMethod -Uri http://localhost:14230/api/characters/18bc7557258d3cec -Method Patch -Body '{"name":"Alistair Thorne"}' -ContentType "application/json"</code></pre>
+              </div>
+            </div>
+          </article>
+
           <!-- Article: DELETE /api/:resource/:id -->
           <article id="art-delete-resource" class="docs-article">
             <h1 class="doc-h1">Delete Sub-Resource</h1>
@@ -1708,8 +1858,8 @@ console.<span class="method">log</span>(characters);</code></pre>
                 <li><strong>Characters:</strong> Wipes <code>characterId</code> and <code>portrait</code> references in all dialogue nodes.</li>
                 <li><strong>Environments:</strong> Wipes <code>environmentId</code> references in all dialogue/monologue nodes.</li>
                 <li><strong>Variables:</strong> Wipes <code>variableId</code> references in all condition and set nodes.</li>
-                <li><strong>Nodes:</strong> Removes any connection involving the deleted node. Resets <code>entryNodeId</code> if matched.</li>
-                <li><strong>Scenes:</strong> Wipes all nodes inside the scene and cleans their associated connections.</li>
+                <li><strong>Nodes:</strong> Removes any connection involving the deleted node. Resets <code>entryNodeId</code> to <code>null</code> if matched.</li>
+                <li><strong>Scenes:</strong> Wipes all nodes inside the scene, cleans their associated connections, resets <code>entryNodeId</code> if it pointed into the scene, and resets <code>activeSceneId</code> to the first remaining scene. Cannot delete the last scene — returns <code>409 Conflict</code>.</li>
               </ul>
             </div>
 
@@ -1726,6 +1876,28 @@ console.<span class="method">log</span>(characters);</code></pre>
   method: <span class="string">'DELETE'</span>
 });</code></pre>
                 <pre class="code-ps" style="display:none;"><code>Invoke-RestMethod -Uri http://localhost:14230/api/characters/18bc7557258d3cec -Method Delete</code></pre>
+              </div>
+            </div>
+          </article>
+
+          <!-- Article: GET /api/actions -->
+          <article id="art-get-actions" class="docs-article">
+            <h1 class="doc-h1">List Valid Editor Actions</h1>
+            <p class="doc-lead">Returns the complete list of action names accepted by <code>POST /api/actions</code>. Useful for agents that need to discover the action vocabulary at runtime.</p>
+
+            <div class="http-syntax-block">
+              <span class="badge badge-get">GET</span>
+              <span>/api/actions</span>
+            </div>
+
+            <h2 class="doc-h2">Response</h2>
+            <p class="doc-text">Returns a JSON object with an <code>allowed_actions</code> array:</p>
+            <div class="code-tabs-container">
+              <div class="code-tabs-header">
+                <button class="code-tab-btn active">Response</button>
+              </div>
+              <div class="code-viewport">
+                <pre><code>{<br>&nbsp;&nbsp;<span class="string">"allowed_actions"</span>: [<br>&nbsp;&nbsp;&nbsp;&nbsp;<span class="string">"undo"</span>, <span class="string">"redo"</span>, <span class="string">"new_project"</span>, <span class="string">"select_node"</span>, <span class="string">"set_active_scene"</span><br>&nbsp;&nbsp;]<br>}</code></pre>
               </div>
             </div>
           </article>
@@ -1802,6 +1974,44 @@ console.<span class="method">log</span>(characters);</code></pre>
   body: JSON.<span class="method">stringify</span>(payload)
 });</code></pre>
                 <pre class="code-ps" style="display:none;"><code>Invoke-RestMethod -Uri http://localhost:14230/api/actions -Method Post -Body '{"action":"undo"}' -ContentType "application/json"</code></pre>
+              </div>
+            </div>
+
+            <h2 class="doc-h2">Error Response for Unknown Actions</h2>
+            <p class="doc-text">If the <code>action</code> value is not in the allowed list, the server returns <code>400 Bad Request</code> with the list of valid actions:</p>
+            <div class="code-tabs-container">
+              <div class="code-tabs-header">
+                <button class="code-tab-btn active">400 Response</button>
+              </div>
+              <div class="code-viewport">
+                <pre><code>{<br>&nbsp;&nbsp;<span class="string">"status"</span>: <span class="string">"error"</span>,<br>&nbsp;&nbsp;<span class="string">"message"</span>: <span class="string">"Unknown action 'fly_away'. See allowed_actions."</span>,<br>&nbsp;&nbsp;<span class="string">"allowed_actions"</span>: [<span class="string">"undo"</span>, <span class="string">"redo"</span>, <span class="string">"new_project"</span>, <span class="string">"select_node"</span>, <span class="string">"set_active_scene"</span>]<br>}</code></pre>
+              </div>
+            </div>
+          </article>
+
+          <!-- Article: GET /api/schema -->
+          <article id="art-get-schema" class="docs-article">
+            <h1 class="doc-h1">API Schema Discovery</h1>
+            <p class="doc-lead">Returns a machine-readable JSON document listing all available endpoints, their methods, and descriptions. Ideal for agents bootstrapping their API knowledge at runtime.</p>
+
+            <div class="http-syntax-block">
+              <span class="badge badge-get">GET</span>
+              <span>/api/schema</span>
+            </div>
+
+            <h2 class="doc-h2">Example Code</h2>
+            <div class="code-tabs-container">
+              <div class="code-tabs-header">
+                <button class="code-tab-btn active" onclick="switchCodeTab(this, 'curl')">cURL</button>
+                <button class="code-tab-btn" onclick="switchCodeTab(this, 'js')">JavaScript (fetch)</button>
+                <button class="code-tab-btn" onclick="switchCodeTab(this, 'ps')">PowerShell</button>
+              </div>
+              <div class="code-viewport">
+                <pre class="code-curl"><code>curl http://localhost:14230/api/schema</code></pre>
+                <pre class="code-js" style="display:none;"><code><span class="keyword">const</span> res = <span class="keyword">await</span> <span class="method">fetch</span>(<span class="string">'http://localhost:14230/api/schema'</span>);
+<span class="keyword">const</span> schema = <span class="keyword">await</span> res.<span class="method">json</span>();
+console.<span class="method">log</span>(schema.endpoints);</code></pre>
+                <pre class="code-ps" style="display:none;"><code>Invoke-RestMethod -Uri http://localhost:14230/api/schema</code></pre>
               </div>
             </div>
           </article>

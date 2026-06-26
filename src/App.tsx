@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { ReactFlowProvider } from '@xyflow/react';
 import { useTheme } from './hooks/useTheme';
 import { useProjectStore } from './store/projectStore.ts';
@@ -18,72 +18,69 @@ function App() {
     const isTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
     if (!isTauri) return;
 
-    let unlistenFn: (() => void) | null = null;
+    let unlistenFn:       (() => void) | null = null;
     let unlistenActionFn: (() => void) | null = null;
+    let unlistenErrFn:    (() => void) | null = null;
 
-    // Flag to suppress the echo-back sync when the store update was triggered
-    // by an incoming API event (RACE-01: prevents write-back loop)
-    const isApiUpdate = { current: false };
+    // Counter-based echo suppressor (RACE-A2).
+    // Tracks how many load_project_api events are pending so that every
+    // one of N queued events suppresses exactly one echo-sync, not just the first.
+    const apiUpdatePending = { count: 0 };
     let syncDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 
-    // Listen for project updates received via Rust TCP REST API
+    // Listen for project state pushed from the Rust API server
     listen<string>('load_project_api', (event) => {
       try {
         const parsed = JSON.parse(event.payload);
-        // Mark next store mutation as API-originated so we skip the echo-sync
-        isApiUpdate.current = true;
+        // Increment counter before the store mutation so the subscriber sees it
+        apiUpdatePending.count++;
         store.loadProjectFromApi(parsed);
       } catch (e) {
-        console.error("[ArcSmith API] Failed to parse API-received project payload:", e);
+        console.error('[ArcSmith API] Failed to parse API payload:', e);
       }
-    }).then((unsub) => {
-      unlistenFn = unsub;
-    });
+    }).then((unsub) => { unlistenFn = unsub; });
 
-    // Listen for specific editor actions (undo, redo, select_node, set_active_scene)
-    listen<{action: string, payload?: any}>('execute_editor_action', (event) => {
+    // Listen for editor actions triggered via POST /api/actions
+    listen<{ action: string; payload?: any }>('execute_editor_action', (event) => {
       const { action, payload } = event.payload;
-      if (action === 'undo') {
-        store.undo();
-      } else if (action === 'redo') {
-        store.redo();
-      } else if (action === 'new_project') {
-        store.newProject();
-      } else if (action === 'select_node') {
-        store.setSelectedNodeId(payload?.nodeId || null);
-      } else if (action === 'set_active_scene') {
-        store.setActiveSceneId(payload?.sceneId || 'default');
-      }
-    }).then((unsub) => {
-      unlistenActionFn = unsub;
-    });
+      if      (action === 'undo')             store.undo();
+      else if (action === 'redo')             store.redo();
+      else if (action === 'new_project')      store.newProject();
+      else if (action === 'select_node')      store.setSelectedNodeId(payload?.nodeId || null);
+      else if (action === 'set_active_scene') store.setActiveSceneId(payload?.sceneId || 'default');
+      // Unknown actions are validated in Rust before emission, but warn if one slips through (IMP-A7)
+      else console.warn('[ArcSmith API] Unknown editor action received:', action);
+    }).then((unsub) => { unlistenActionFn = unsub; });
 
-    // Synchronize initial project state
+    // Listen for API server startup errors emitted by Rust (IMP-A3)
+    listen<string>('api_server_error', (event) => {
+      console.error('[ArcSmith API] Server error:', event.payload);
+    }).then((unsub) => { unlistenErrFn = unsub; });
+
+    // Push initial project state into the Rust mutex + signal the startup Condvar
     invoke('sync_project_state', { projectJson: JSON.stringify(store.project) })
-      .catch(err => console.error("[ArcSmith API] Initial sync failed:", err));
+      .catch(err => console.error('[ArcSmith API] Initial sync failed:', err));
 
-    // Subscribe to store updates to notify Rust backend Mutex.
-    // Uses a debounce to prevent flooding Tauri IPC during rapid updates like
-    // node dragging (IMPROVEMENT-03). Echo-back from API events is suppressed
-    // via the isApiUpdate flag (RACE-01).
+    // Subscribe to store updates and debounce-sync to Rust (50ms).
+    // Echo-back suppression: if the mutation was API-originated, decrement the
+    // counter and skip the sync instead of bouncing it back. (RACE-A2)
     const unsubStore = useProjectStore.subscribe(() => {
-      if (isApiUpdate.current) {
-        // Skip exactly one sync cycle — the API-triggered store mutation
-        isApiUpdate.current = false;
+      if (apiUpdatePending.count > 0) {
+        apiUpdatePending.count--;
         return;
       }
-      // Debounce: coalesce rapid successive updates into a single IPC call
       if (syncDebounceTimer) clearTimeout(syncDebounceTimer);
       syncDebounceTimer = setTimeout(() => {
         const currentProject = useProjectStore.getState().project;
         invoke('sync_project_state', { projectJson: JSON.stringify(currentProject) })
-          .catch(err => console.error("[ArcSmith API] State sync failed:", err));
+          .catch(err => console.error('[ArcSmith API] State sync failed:', err));
       }, 50);
     });
 
     return () => {
-      if (unlistenFn) unlistenFn();
+      if (unlistenFn)       unlistenFn();
       if (unlistenActionFn) unlistenActionFn();
+      if (unlistenErrFn)    unlistenErrFn();
       if (syncDebounceTimer) clearTimeout(syncDebounceTimer);
       unsubStore();
     };
