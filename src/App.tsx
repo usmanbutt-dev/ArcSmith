@@ -6,6 +6,8 @@ import GraphCanvas from './components/GraphCanvas.tsx';
 import InspectorPanel from './components/InspectorPanel.tsx';
 import { Moon, Sun, Sparkles } from 'lucide-react';
 import { saveProject, loadProject } from './utils/fileSystem.ts';
+import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
 
 function App() {
   const { toggleTheme, isDark } = useTheme();
@@ -20,49 +22,43 @@ function App() {
     let unlistenActionFn: (() => void) | null = null;
 
     // Listen for project updates received via Rust TCP REST API
-    import('@tauri-apps/api/event').then(({ listen }) => {
-      listen<string>('load_project_api', (event) => {
-        try {
-          const parsed = JSON.parse(event.payload);
-          store.loadProjectFromApi(parsed);
-        } catch (e) {
-          console.error("[ArcSmith API] Failed to parse API-received project payload:", e);
-        }
-      }).then((unsub) => {
-        unlistenFn = unsub;
-      });
+    listen<string>('load_project_api', (event) => {
+      try {
+        const parsed = JSON.parse(event.payload);
+        store.loadProjectFromApi(parsed);
+      } catch (e) {
+        console.error("[ArcSmith API] Failed to parse API-received project payload:", e);
+      }
+    }).then((unsub) => {
+      unlistenFn = unsub;
+    });
 
-      // Listen for specific editor actions (undo, redo, select_node, set_active_scene)
-      listen<{action: string, payload?: any}>('execute_editor_action', (event) => {
-        const { action, payload } = event.payload;
-        if (action === 'undo') {
-          store.undo();
-        } else if (action === 'redo') {
-          store.redo();
-        } else if (action === 'new_project') {
-          store.newProject();
-        } else if (action === 'select_node') {
-          store.setSelectedNodeId(payload?.nodeId || null);
-        } else if (action === 'set_active_scene') {
-          store.setActiveSceneId(payload?.sceneId || 'default');
-        }
-      }).then((unsub) => {
-        unlistenActionFn = unsub;
-      });
+    // Listen for specific editor actions (undo, redo, select_node, set_active_scene)
+    listen<{action: string, payload?: any}>('execute_editor_action', (event) => {
+      const { action, payload } = event.payload;
+      if (action === 'undo') {
+        store.undo();
+      } else if (action === 'redo') {
+        store.redo();
+      } else if (action === 'new_project') {
+        store.newProject();
+      } else if (action === 'select_node') {
+        store.setSelectedNodeId(payload?.nodeId || null);
+      } else if (action === 'set_active_scene') {
+        store.setActiveSceneId(payload?.sceneId || 'default');
+      }
+    }).then((unsub) => {
+      unlistenActionFn = unsub;
     });
 
     // Synchronize initial project state
-    import('@tauri-apps/api/core').then(({ invoke }) => {
-      invoke('sync_project_state', { projectJson: JSON.stringify(store.project) })
-        .catch(err => console.error("[ArcSmith API] Initial sync failed:", err));
-    });
+    invoke('sync_project_state', { projectJson: JSON.stringify(store.project) })
+      .catch(err => console.error("[ArcSmith API] Initial sync failed:", err));
 
     // Subscribe to store updates to notify Rust backend Mutex
     const unsubStore = useProjectStore.subscribe((state) => {
-      import('@tauri-apps/api/core').then(({ invoke }) => {
-        invoke('sync_project_state', { projectJson: JSON.stringify(state.project) })
-          .catch(err => console.error("[ArcSmith API] State sync failed:", err));
-      });
+      invoke('sync_project_state', { projectJson: JSON.stringify(state.project) })
+        .catch(err => console.error("[ArcSmith API] State sync failed:", err));
     });
 
     return () => {
