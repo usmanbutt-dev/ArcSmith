@@ -80,7 +80,7 @@ ArcSmith launches a loopback HTTP server at `http://127.0.0.1:14230` on startup.
 
 | Endpoint | Method | Description |
 |---|---|---|
-| `/health` | `GET` | Health check `{"status":"ok","version":"1.0.1"}` |
+| `/health` | `GET` | Health check `{"status":"ok","version":"1.0.2"}` |
 | `/api/schema` | `GET` | Machine-readable endpoint listing |
 | `/api/project` | `GET` | Fetch the complete project state |
 | `/api/project` | `POST` | Replace the entire project state |

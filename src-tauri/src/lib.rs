@@ -493,7 +493,7 @@ fn start_api_server(
                 if parts_eq(&path_parts, &["health"]) {
                     if method == "GET" {
                         respond!(get_cors, "200 OK",
-                            r#"{"status":"ok","version":"1.0.1","service":"ArcSmith","api":"http://127.0.0.1:14230"}"#
+                            r#"{"status":"ok","version":"1.0.2","service":"ArcSmith","api":"http://127.0.0.1:14230"}"#
                         );
                     }
                     respond!(get_cors, "405 Method Not Allowed", r#"{"status":"error","message":"Method not allowed"}"#);
@@ -503,7 +503,7 @@ fn start_api_server(
                 if parts_eq(&path_parts, &["api", "schema"]) {
                     if method == "GET" {
                         let schema = serde_json::json!({
-                            "version": "1.0.1",
+                            "version": "1.0.2",
                             "security": "loopback-only (127.0.0.1:14230)",
                             "resources": ["characters","environments","variables","scenes","nodes","connections"],
                             "endpoints": [

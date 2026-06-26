@@ -1,6 +1,6 @@
 [package]
 name = "app"
-version = "1.0.1"
+version = "1.0.2"
 description = "ArcSmith - Local-first, node-based branching narrative editor with embedded AI REST API"
 authors = ["usmanbutt-dev"]
 license = "MIT"

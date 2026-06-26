@@ -37,16 +37,19 @@ const NodeHeader = ({
 // Uses granular store selectors to avoid re-rendering all nodes on any store
 // mutation — only subscribes to the specific character and environment it needs. (EDGE-12)
 export const DialogueNode = ({ data, selected }: NodeProps) => {
-  if (!isNodeData(data)) return null;
-  const nodeData = data;
+  const characterId = isNodeData(data) ? data.characterId : undefined;
+  const environmentId = isNodeData(data) ? data.environmentId : undefined;
 
   // Granular selectors: only subscribe to the specific character/environment this node uses
   const character = useProjectStore(
-    useCallback((s) => nodeData.characterId ? s.project.characters[nodeData.characterId] : null, [nodeData.characterId])
+    useCallback((s) => characterId ? s.project.characters[characterId] : null, [characterId])
   );
   const environment = useProjectStore(
-    useCallback((s) => nodeData.environmentId ? s.project.environments[nodeData.environmentId] : null, [nodeData.environmentId])
+    useCallback((s) => environmentId ? s.project.environments[environmentId] : null, [environmentId])
   );
+
+  if (!isNodeData(data)) return null;
+  const nodeData = data;
 
   const imageUrl = getAssetUrl(nodeData.portrait || (character?.portraits && character.portraits[0]));
 
@@ -107,12 +110,14 @@ export const DialogueNode = ({ data, selected }: NodeProps) => {
 
 // Monologue Node Component (granular selectors — EDGE-12)
 export const MonologueNode = ({ data, selected }: NodeProps) => {
-  if (!isNodeData(data)) return null;
-  const nodeData = data;
+  const environmentId = isNodeData(data) ? data.environmentId : undefined;
 
   const environment = useProjectStore(
-    useCallback((s) => nodeData.environmentId ? s.project.environments[nodeData.environmentId] : null, [nodeData.environmentId])
+    useCallback((s) => environmentId ? s.project.environments[environmentId] : null, [environmentId])
   );
+
+  if (!isNodeData(data)) return null;
+  const nodeData = data;
 
   return (
     <div className={`w-60 rounded-xl border bg-card text-card-foreground shadow-md transition-all duration-200 relative ${
@@ -181,12 +186,14 @@ export const HubNode = ({ selected }: NodeProps) => {
 // Fixed True/False handle positioning to use absolute pixel offsets within the node
 // rather than top-% percentages that shift on variable-height content. (EDGE-14)
 export const ConditionNode = ({ data, selected }: NodeProps) => {
-  if (!isNodeData(data)) return null;
-  const nodeData = data;
+  const variableId = isNodeData(data) ? data.variableId : undefined;
 
   const variable = useProjectStore(
-    useCallback((s) => nodeData.variableId ? s.project.variables[nodeData.variableId] : null, [nodeData.variableId])
+    useCallback((s) => variableId ? s.project.variables[variableId] : null, [variableId])
   );
+
+  if (!isNodeData(data)) return null;
+  const nodeData = data;
 
   return (
     <div className={`w-56 rounded-xl border bg-card text-card-foreground shadow-md transition-all duration-200 relative ${
@@ -239,12 +246,14 @@ export const ConditionNode = ({ data, selected }: NodeProps) => {
 
 // Set Node Component (granular selectors — EDGE-12)
 export const SetNode = ({ data, selected }: NodeProps) => {
-  if (!isNodeData(data)) return null;
-  const nodeData = data;
+  const variableId = isNodeData(data) ? data.variableId : undefined;
 
   const variable = useProjectStore(
-    useCallback((s) => nodeData.variableId ? s.project.variables[nodeData.variableId] : null, [nodeData.variableId])
+    useCallback((s) => variableId ? s.project.variables[variableId] : null, [variableId])
   );
+
+  if (!isNodeData(data)) return null;
+  const nodeData = data;
 
   return (
     <div className={`w-52 rounded-xl border bg-card text-card-foreground shadow-md transition-all duration-200 relative ${
@@ -276,12 +285,13 @@ export const SetNode = ({ data, selected }: NodeProps) => {
 
 // Jump Node Component (granular selectors — EDGE-12)
 export const JumpNode = ({ data, selected }: NodeProps) => {
-  if (!isNodeData(data)) return null;
-  const nodeData = data;
+  const targetSceneId = isNodeData(data) ? data.targetSceneId : undefined;
 
   const targetScene = useProjectStore(
-    useCallback((s) => nodeData.targetSceneId ? s.project.scenes[nodeData.targetSceneId] : null, [nodeData.targetSceneId])
+    useCallback((s) => targetSceneId ? s.project.scenes[targetSceneId] : null, [targetSceneId])
   );
+
+  if (!isNodeData(data)) return null;
 
   return (
     <div className={`w-48 rounded-xl border bg-card text-card-foreground shadow-md transition-all duration-200 relative ${
