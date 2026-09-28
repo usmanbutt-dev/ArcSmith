@@ -1,8 +1,14 @@
+![ArcSmith promotional artwork showing a branching narrative graph](docs/assets/og-image.png)
+
+*Promotional artwork, not an editor screenshot.*
+
 # ArcSmith 🛠️📖
 
 ArcSmith is a lightweight, local-first, node-based branching narrative editor designed for game writers, narrative designers, and AI agents. It provides a visual canvas to script complex branching dialogues, logical conditions, variable mutations, and scene transitions, with built-in asset previews for concept art and audio.
 
 Equipped with an embedded Rust-based background REST API, ArcSmith bridges the gap between human designers and AI generators—enabling external scripts or LLMs (Large Language Models) to query, write, and automate the story graph in real-time.
+
+**[Explore the product website and documentation](https://usmanbutt-dev.github.io/ArcSmith/)**
 
 ---
 
